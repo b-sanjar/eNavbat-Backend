@@ -1,0 +1,37 @@
+import type { Request, Response } from 'express';
+import { UserModel } from '../models/User';
+import { successResponse } from '../utils/apiResponse';
+import type { AuthRequest } from '../middleware/auth';
+
+export const listUsers = async (req: Request, res: Response) => {
+  const { role } = req.query as { role?: string };
+  const filter = role ? { role } : {};
+  const users = await UserModel.find(filter).sort({ createdAt: -1 });
+  return res.json(successResponse(users.map((user: any) => user.toJSON())));
+};
+
+export const getUser = async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
+  if (authReq.user?.role !== 'admin' && authReq.user?.userId !== req.params.id) {
+    return res.status(403).json({ success: false, data: null, message: 'Forbidden' });
+  }
+
+  const user = await UserModel.findById(req.params.id);
+  if (!user) {
+    return res.status(404).json({ success: false, data: null, message: 'User not found' });
+  }
+  return res.json(successResponse(user.toJSON()));
+};
+
+export const updateUser = async (req: Request, res: Response) => {
+  const authReq = req as AuthRequest;
+  if (authReq.user?.role !== 'admin' && authReq.user?.userId !== req.params.id) {
+    return res.status(403).json({ success: false, data: null, message: 'Forbidden' });
+  }
+
+  const user = await UserModel.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+  if (!user) {
+    return res.status(404).json({ success: false, data: null, message: 'User not found' });
+  }
+  return res.json(successResponse(user.toJSON()));
+};
