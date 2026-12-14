@@ -11,11 +11,15 @@ Each item below is sized for about one day of work and lands on `main` with its 
 1. **Test setup and consistent errors.** Vitest + Supertest; one error handler that answers
    unknown routes with 404, malformed ids and invalid documents with 400, duplicates with 409
    and broken JSON with 400 instead of a generic 500. README with setup steps.
+2. **CI.** GitHub Actions runs lint, typecheck (source and tests), tests and build on Node 20
+   and 22 for every push to `main` and every pull request. ESLint with typescript-eslint;
+   `any` is reported as a warning to tighten step by step.
 
 ## Next
 
-2. **CI.** GitHub Actions workflow that installs, type-checks and runs the tests on every push
-   and pull request; add ESLint and make `yarn lint` real.
+Items 3 and 4 change how people sign in on the live deployment, so they wait for the
+owner's go-ahead; until then the next item after them is picked.
+
 3. **Close privilege escalation on sign-up.** `POST /auth/register` must only create patients;
    doctors, receptionists and admins are created by an admin.
 4. **Move the built-in staff accounts out of the code.** Seed the first admin from environment

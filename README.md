@@ -1,5 +1,7 @@
 # eNavbat backend
 
+[![CI](https://github.com/b-sanjar/eNavbat-Backend/actions/workflows/ci.yml/badge.svg)](https://github.com/b-sanjar/eNavbat-Backend/actions/workflows/ci.yml)
+
 REST API for **eNavbat**, an online appointment and queue system for clinics. Patients book
 visits with a doctor, doctors and receptionists manage the day's queue, and admins manage
 departments, doctors and clinic settings.
@@ -37,7 +39,8 @@ yarn dev               # http://localhost:5000/api/health
 | `yarn build` / `yarn start` | Compile to `dist/` and run the compiled build |
 | `yarn test` | Run the test suite once |
 | `yarn test:watch` | Re-run tests on change |
-| `yarn typecheck` | Type-check without emitting files |
+| `yarn typecheck` | Type-check the source and the tests |
+| `yarn lint` | Run ESLint |
 
 ## API overview
 
