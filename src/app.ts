@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import routes from './routes';
 import { env } from './config/env';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
 export const createApp = () => {
   const app = express();
@@ -25,14 +26,14 @@ export const createApp = () => {
   app.use(cors(corsOptions));
   app.use(helmet());
   app.use(express.json({ limit: '2mb' }));
-  app.use(morgan(env.isProduction ? 'combined' : 'dev'));
+  if (env.nodeEnv !== 'test') {
+    app.use(morgan(env.isProduction ? 'combined' : 'dev'));
+  }
 
   app.use('/api', routes);
 
-  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error(err);
-    res.status(500).json({ success: false, data: null, message: 'Server error' });
-  });
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 };

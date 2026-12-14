@@ -1,6 +1,8 @@
 import { AppointmentModel, type AppointmentDocument } from '../models/Appointment';
 
-const getAppointmentEndTime = (appointment: AppointmentDocument) => {
+type AppointmentTiming = Pick<AppointmentDocument, 'date' | 'time' | 'duration' | 'status'>;
+
+export const getAppointmentEndTime = (appointment: AppointmentTiming) => {
   const start = new Date(`${appointment.date}T${appointment.time}:00`);
   if (Number.isNaN(start.getTime())) {
     return null;
@@ -9,7 +11,7 @@ const getAppointmentEndTime = (appointment: AppointmentDocument) => {
   return new Date(start.getTime() + durationMinutes * 60_000);
 };
 
-const isOverdue = (appointment: AppointmentDocument, now: Date) => {
+export const isOverdue = (appointment: AppointmentTiming, now: Date) => {
   if (!['pending', 'confirmed'].includes(appointment.status)) {
     return false;
   }
