@@ -1,49 +1,107 @@
-# eNavbat backend roadmap
+# eNavbat roadmap
 
-**Goal:** turn eNavbat into a production-quality clinic appointment API: patients book visits,
-doctors and receptionists manage the day's queue, admins see the whole clinic. Every endpoint
-should be secure by default, covered by tests and documented.
+**Goal:** a production-quality clinic appointment system. Patients book visits online,
+doctors and receptionists run the day's queue, admins manage the clinic. Every endpoint is
+secure by default, every screen handles loading, empty and error states, and both apps are
+tested, documented and checked by CI.
 
-Each item below is sized for about one day of work and lands on `main` with its tests.
+The plan covers both repositories:
+
+- **[API]** this repository, `eNavbat-Backend` (Express 5, TypeScript, MongoDB)
+- **[Web]** [`eNavbat-Frontend`](https://github.com/b-sanjar/eNavbat-Frontend) (React 19, MUI, Vite)
+
+## How the work is picked
+
+Each run takes the first item under **Next**, ships it to `main` with its tests and moves it
+to **Done** in the same change. Items under **On hold** are skipped until the owner gives the
+go-ahead. Before an API change alters a response, the matching Web requests are checked so the
+live app keeps working; when both sides must change, the API stays backward compatible first.
 
 ## Done
 
-1. **Test setup and consistent errors.** Vitest + Supertest; one error handler that answers
+1. **[API] Test setup and consistent errors.** Vitest + Supertest; one error handler answers
    unknown routes with 404, malformed ids and invalid documents with 400, duplicates with 409
    and broken JSON with 400 instead of a generic 500. README with setup steps.
-2. **CI.** GitHub Actions runs lint, typecheck (source and tests), tests and build on Node 20
-   and 22 for every push to `main` and every pull request. ESLint with typescript-eslint;
-   `any` is reported as a warning to tighten step by step.
-5. **Protect read endpoints.** Every appointment read needs a token. Patients only see their
-   own appointments (also when listing with filters), doctors only those booked with them, and
-   the daily queue is for reception and admins. User and stats reads were already guarded.
+2. **[API] CI.** GitHub Actions runs lint, typecheck (source and tests), tests and build on
+   Node 20 and 22 for every push to `main` and every pull request. ESLint with
+   typescript-eslint.
+3. **[API] Protect appointment reads.** Every appointment read needs a token. Patients only see
+   their own appointments, doctors only those booked with them, and the daily queue is for
+   reception and admins.
+4. **[API] Close two privilege escalations.** Password reset tokens no longer work as access
+   tokens, and only admins can change a user's role.
+
+## On hold (waiting for the owner's go-ahead)
+
+These change how people sign in on the live deployment.
+
+- **[API+Web] Sign-up only creates patients.** Doctors are created by an admin, not by
+  self-registration.
+- **[API] Staff accounts out of the code.** The admin and reception logins written in
+  `authController.ts` move to a seed script driven by environment variables.
+- **[API+Web] Password reset by email.** `POST /auth/forgot-password` currently returns the
+  reset token in the response, so anyone who knows an email can reset that account's password.
+  Send the reset link by email instead (needs an email provider and its credentials).
 
 ## Next
 
-Items 3 and 4 change how people sign in on the live deployment, so they wait for the
-owner's go-ahead; until then the next item after them is picked.
+### Fix what is broken or unsafe
 
-3. **Close privilege escalation on sign-up.** `POST /auth/register` must only create patients;
-   doctors, receptionists and admins are created by an admin.
-4. **Move the built-in staff accounts out of the code.** Seed the first admin from environment
-   variables instead of credentials written in `authController.ts`.
-6. **Stricter input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for ids,
-   bounded pagination (`pageSize` ≤ 100); make the `validate` middleware work for query strings
-   on Express 5.
-7. **No double booking.** Reject a booking that overlaps another active appointment of the same
-   doctor (409), with a database index on doctor, date and time.
-8. **Appointment status rules.** Allowed transitions only (pending → confirmed → completed,
-   pending/confirmed → cancelled or no_show); only the patient who booked can cancel or rate.
-9. **Integration tests with a real database.** Run the auth and appointment flows against an
-   in-memory MongoDB.
-10. **Free slots endpoint.** `GET /doctors/:id/slots?date=` built from working hours and
-    existing bookings, so the frontend can only offer free times.
-11. **Overdue appointments as a job.** Move automatic cancellation out of read requests into a
-    scheduled job, using the clinic's time zone (Asia/Tashkent).
-12. **Auth hardening.** Refresh token rotation and logout that revokes it, rate limiting on
-    login and password reset.
-13. **API documentation.** OpenAPI spec served with Swagger UI at `/api/docs`.
-14. **Operations.** Structured logs with request ids, graceful shutdown, Dockerfile and
+5. **[API] Ownership on appointment changes.** Patients can only cancel or rate their own
+   appointments, doctors only change the status of appointments booked with them, and only
+   completed visits can be rated.
+6. **[API] Appointment status rules.** Allow only real transitions (pending → confirmed →
+   completed; pending or confirmed → cancelled or no_show) and answer 409 otherwise.
+7. **[API] Doctor profile ownership.** A doctor can save their own profile fields and working
+   hours (saving the profile page fails with 403 today) but not another doctor's.
+8. **[API] Strict input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for
+   ids, bounded pagination (`pageSize` ≤ 100), and a `validate` middleware that works for
+   query strings on Express 5.
+9. **[API] No double booking.** Reject a booking that overlaps another active appointment of
+   the same doctor with 409, backed by indexes on doctor, date and time.
+10. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
+    with setup and screenshots, and a GitHub Actions workflow for lint, typecheck and build.
+11. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
+    validation errors (taken booking slot, forbidden action, expired session).
+
+### Add what is missing
+
+12. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
+    status flows against an in-memory MongoDB.
+13. **[API] Real free slots.** Build `GET /doctors/:id/schedule` from the doctor's working
+    hours, break and appointment length instead of a fixed 09:00–18:00 grid, in the clinic's
+    time zone (Asia/Tashkent).
+14. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
+    requests; a job marks missed visits as `no_show` on a schedule.
+15. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
+    and rate limiting on login, sign-up and password reset.
+16. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
+    booking form.
+17. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
+    for caching, retries and consistent loading and error states.
+18. **[Web] Forms with react-hook-form and zod.** Also installed but unused; validate
+    sign-up, booking and profile forms with the same rules as the API.
+
+### New sections
+
+19. **[API+Web] Live queue.** Socket.IO events for new bookings and status changes, so the
+    reception display, doctor list and patient dashboard update without reloading.
+20. **[Web] Public landing page.** Departments, doctors with ratings and free times, and a
+    "Book a visit" path; today `/` redirects straight to login.
+21. **[API+Web] Visit record.** On completing a visit the doctor records diagnosis,
+    prescription and notes; the patient sees their visit history with these details.
+22. **[API+Web] Admin reports.** Appointments, no-shows and revenue per doctor and department
+    for a date range, with CSV export.
+23. **[API+Web] Reminders.** Telegram or SMS reminder the day before a visit (needs a bot
+    token or SMS provider from the owner).
+24. **[Web] Languages.** Uzbek, Russian and English interface.
+
+### Modernize
+
+25. **[API] Dependency upgrade.** Express 5 types, zod 4 (same as Web), bcryptjs 3, latest
+    Mongoose 8, `tsx` instead of `ts-node-dev`.
+26. **[API] API documentation.** OpenAPI spec served with Swagger UI at `/api/docs`.
+27. **[API] Operations.** Structured logs with request ids, graceful shutdown, Dockerfile and
     docker-compose (API + MongoDB).
-15. **Real-time updates.** Socket.IO events for new bookings and status changes (the frontend
-    already ships `socket.io-client`).
+28. **[Web] Faster first load.** Lazy-load each role's pages; the main bundle is over 500 kB
+    today.
