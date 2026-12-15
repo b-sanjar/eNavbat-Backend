@@ -228,16 +228,32 @@ export const updateAppointment = async (req: Request, res: Response) => {
   return res.json(successResponse(enriched));
 };
 
+/**
+ * Loads the appointment in the route and checks that the caller may act on it.
+ * Answers 404 or 403 itself and returns null in that case.
+ */
+const loadAccessibleAppointment = async (req: Request, res: Response) => {
+  const appointment = await AppointmentModel.findById(req.params.id);
+  if (!appointment) {
+    res.status(404).json({ success: false, data: null, message: 'Appointment not found' });
+    return null;
+  }
+  const user = requestUser(req);
+  if (!canAccessAppointment(user, appointment, await doctorProfileIdFor(user))) {
+    forbidden(res);
+    return null;
+  }
+  return appointment;
+};
+
 export const updateAppointmentStatus = async (req: Request, res: Response) => {
   const { status } = req.body as { status: AppointmentStatus };
-  const appointment = await AppointmentModel.findByIdAndUpdate(
-    req.params.id,
-    { $set: { status } },
-    { new: true }
-  );
+  const appointment = await loadAccessibleAppointment(req, res);
   if (!appointment) {
-    return res.status(404).json({ success: false, data: null, message: 'Appointment not found' });
+    return res;
   }
+  appointment.status = status;
+  await appointment.save();
   const [enriched] = await enrichAppointments([appointment as any]);
   await createAppointmentNotifications(appointment, 'status');
   return res.json(successResponse(enriched));
@@ -245,14 +261,15 @@ export const updateAppointmentStatus = async (req: Request, res: Response) => {
 
 export const cancelAppointment = async (req: Request, res: Response) => {
   const { reason } = req.body as { reason?: string };
-  const appointment = await AppointmentModel.findByIdAndUpdate(
-    req.params.id,
-    { $set: { status: 'cancelled', notes: reason } },
-    { new: true }
-  );
+  const appointment = await loadAccessibleAppointment(req, res);
   if (!appointment) {
-    return res.status(404).json({ success: false, data: null, message: 'Appointment not found' });
+    return res;
   }
+  appointment.status = 'cancelled';
+  if (reason) {
+    appointment.notes = reason;
+  }
+  await appointment.save();
   const [enriched] = await enrichAppointments([appointment as any]);
   await createAppointmentNotifications(appointment, 'status');
   return res.json(successResponse(enriched));
@@ -260,27 +277,26 @@ export const cancelAppointment = async (req: Request, res: Response) => {
 
 export const rateAppointment = async (req: Request, res: Response) => {
   const { rating, review } = req.body as { rating?: number; review?: string };
-  const appointment = await AppointmentModel.findByIdAndUpdate(
-    req.params.id,
-    { $set: { rating, review } },
-    { new: true }
-  );
+  const appointment = await loadAccessibleAppointment(req, res);
   if (!appointment) {
-    return res.status(404).json({ success: false, data: null, message: 'Appointment not found' });
+    return res;
   }
+  if (appointment.status !== 'completed') {
+    return res
+      .status(409)
+      .json({ success: false, data: null, message: 'Only completed visits can be rated' });
+  }
+  appointment.rating = rating;
+  appointment.review = review;
+  await appointment.save();
   const [enriched] = await enrichAppointments([appointment as any]);
   return res.json(successResponse(enriched));
 };
 
 export const deleteAppointment = async (req: Request, res: Response) => {
-  const appointment = await AppointmentModel.findById(req.params.id);
+  const appointment = await loadAccessibleAppointment(req, res);
   if (!appointment) {
-    return res.status(404).json({ success: false, data: null, message: 'Appointment not found' });
-  }
-
-  const user = requestUser(req);
-  if (!canAccessAppointment(user, appointment, await doctorProfileIdFor(user))) {
-    return forbidden(res);
+    return res;
   }
 
   await AppointmentModel.findByIdAndDelete(req.params.id);

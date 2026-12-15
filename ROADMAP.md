@@ -30,6 +30,9 @@ live app keeps working; when both sides must change, the API stays backward comp
    reception and admins.
 4. **[API] Close two privilege escalations.** Password reset tokens no longer work as access
    tokens, and only admins can change a user's role.
+5. **[API] Ownership on appointment changes.** Cancelling, rating, changing the status of and
+   deleting an appointment share one access check: patients only act on their own
+   appointments, doctors only on those booked with them. Only completed visits can be rated.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -47,9 +50,6 @@ These change how people sign in on the live deployment.
 
 ### Fix what is broken or unsafe
 
-5. **[API] Ownership on appointment changes.** Patients can only cancel or rate their own
-   appointments, doctors only change the status of appointments booked with them, and only
-   completed visits can be rated.
 6. **[API] Appointment status rules.** Allow only real transitions (pending → confirmed →
    completed; pending or confirmed → cancelled or no_show) and answer 409 otherwise.
 7. **[API] Doctor profile ownership.** A doctor can save their own profile fields and working
