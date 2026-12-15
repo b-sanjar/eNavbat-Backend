@@ -28,6 +28,9 @@ export const updateUser = async (req: Request, res: Response) => {
   if (authReq.user?.role !== 'admin' && authReq.user?.userId !== req.params.id) {
     return res.status(403).json({ success: false, data: null, message: 'Forbidden' });
   }
+  if (authReq.user?.role !== 'admin' && req.body.role !== undefined) {
+    return res.status(403).json({ success: false, data: null, message: 'Only admins can change roles' });
+  }
 
   const user = await UserModel.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
   if (!user) {
