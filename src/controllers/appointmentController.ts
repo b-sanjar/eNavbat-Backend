@@ -7,10 +7,28 @@ import { NotificationModel } from '../models/Notification';
 import { successResponse } from '../utils/apiResponse';
 import { cancelOverdueAppointments } from '../utils/appointmentStatus';
 import type { AuthRequest } from '../middleware/auth';
+import {
+  canAccessAppointment,
+  findDoctorProfileIdForUser,
+  type RequestUser,
+} from '../services/appointmentAccess';
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
+const forbidden = (res: Response) =>
+  res.status(403).json({ success: false, data: null, message: 'Forbidden' });
+
+// Routes that use these handlers run `authenticate` first, so the user is always set.
+const requestUser = (req: Request): RequestUser => (req as AuthRequest).user as RequestUser;
+
+const doctorProfileIdFor = (user: RequestUser) =>
+  user.role === 'doctor' ? findDoctorProfileIdForUser(user.userId) : Promise.resolve(null);
+
 const enrichAppointments = async (appointments: any[]) => {
+  if (appointments.length === 0) {
+    return [];
+  }
+
   const patientIds = Array.from(new Set(appointments.map((item) => item.patientId).filter(Boolean)));
   const doctorIds = Array.from(new Set(appointments.map((item) => item.doctorId).filter(Boolean)));
   const departmentIds = Array.from(new Set(appointments.map((item) => item.departmentId).filter(Boolean)));
@@ -91,6 +109,10 @@ export const listAppointments = async (req: Request, res: Response) => {
     pageSize = '10',
   } = req.query as Record<string, string>;
 
+  const user = requestUser(req);
+  const pageNumber = Number(page);
+  const pageSizeNumber = Number(pageSize);
+
   const filter: Record<string, any> = {};
   if (status) filter.status = status;
   if (doctorId) filter.doctorId = doctorId;
@@ -102,8 +124,18 @@ export const listAppointments = async (req: Request, res: Response) => {
     if (dateTo) filter.date.$lte = dateTo;
   }
 
-  const pageNumber = Number(page);
-  const pageSizeNumber = Number(pageSize);
+  // Patients and doctors only ever see their own appointments, whatever filters they send.
+  if (user.role === 'patient') {
+    filter.patientId = user.userId;
+  } else if (user.role === 'doctor') {
+    const doctorProfileId = await findDoctorProfileIdForUser(user.userId);
+    if (!doctorProfileId) {
+      return res.json(
+        successResponse({ items: [], total: 0, page: pageNumber, pageSize: pageSizeNumber, totalPages: 0 })
+      );
+    }
+    filter.doctorId = doctorProfileId;
+  }
   const total = await AppointmentModel.countDocuments(filter);
   const items = await AppointmentModel.find(filter)
     .sort({ date: -1 })
@@ -133,6 +165,10 @@ export const getTodayAppointments = async (_req: Request, res: Response) => {
 };
 
 export const getPatientAppointments = async (req: Request, res: Response) => {
+  const user = requestUser(req);
+  if (user.role === 'patient' && user.userId !== req.params.id) {
+    return forbidden(res);
+  }
   const appointments = await AppointmentModel.find({ patientId: req.params.id });
   await cancelOverdueAppointments(appointments as any[]);
   const enriched = await enrichAppointments(appointments as any[]);
@@ -140,6 +176,11 @@ export const getPatientAppointments = async (req: Request, res: Response) => {
 };
 
 export const getDoctorAppointments = async (req: Request, res: Response) => {
+  const user = requestUser(req);
+  if (user.role === 'doctor' && (await findDoctorProfileIdForUser(user.userId)) !== req.params.id) {
+    return forbidden(res);
+  }
+
   const { date } = req.query as { date?: string };
   const filter: Record<string, string> = { doctorId: req.params.id };
   if (date) filter.date = date;
@@ -153,6 +194,10 @@ export const getAppointment = async (req: Request, res: Response) => {
   const appointment = await AppointmentModel.findById(req.params.id);
   if (!appointment) {
     return res.status(404).json({ success: false, data: null, message: 'Appointment not found' });
+  }
+  const user = requestUser(req);
+  if (!canAccessAppointment(user, appointment, await doctorProfileIdFor(user))) {
+    return forbidden(res);
   }
   await cancelOverdueAppointments([appointment as any]);
   const [enriched] = await enrichAppointments([appointment as any]);
@@ -228,27 +273,14 @@ export const rateAppointment = async (req: Request, res: Response) => {
 };
 
 export const deleteAppointment = async (req: Request, res: Response) => {
-  const authReq = req as AuthRequest;
   const appointment = await AppointmentModel.findById(req.params.id);
   if (!appointment) {
     return res.status(404).json({ success: false, data: null, message: 'Appointment not found' });
   }
 
-  let canDelete = false;
-  if (authReq.user?.role === 'admin' || authReq.user?.role === 'reception') {
-    canDelete = true;
-  } else if (authReq.user?.role === 'patient') {
-    canDelete = appointment.patientId === authReq.user.userId;
-  } else if (authReq.user?.role === 'doctor') {
-    const user = await UserModel.findById(authReq.user.userId);
-    if (user) {
-      const doctorProfile = await DoctorModel.findOne({ email: user.email });
-      canDelete = doctorProfile?.id === appointment.doctorId;
-    }
-  }
-
-  if (!canDelete) {
-    return res.status(403).json({ success: false, data: null, message: 'Forbidden' });
+  const user = requestUser(req);
+  if (!canAccessAppointment(user, appointment, await doctorProfileIdFor(user))) {
+    return forbidden(res);
   }
 
   await AppointmentModel.findByIdAndDelete(req.params.id);

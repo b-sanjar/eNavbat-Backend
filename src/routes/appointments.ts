@@ -25,11 +25,11 @@ import {
 
 const router = Router();
 
-router.get('/', asyncHandler(listAppointments));
-router.get('/today', asyncHandler(getTodayAppointments));
-router.get('/patient/:id', asyncHandler(getPatientAppointments));
-router.get('/doctor/:id', asyncHandler(getDoctorAppointments));
-router.get('/:id', asyncHandler(getAppointment));
+router.get('/', authenticate, asyncHandler(listAppointments));
+router.get('/today', authenticate, authorizeRoles('reception', 'admin'), asyncHandler(getTodayAppointments));
+router.get('/patient/:id', authenticate, authorizeRoles('patient', 'doctor', 'reception', 'admin'), asyncHandler(getPatientAppointments));
+router.get('/doctor/:id', authenticate, authorizeRoles('doctor', 'reception', 'admin'), asyncHandler(getDoctorAppointments));
+router.get('/:id', authenticate, asyncHandler(getAppointment));
 router.post('/', authenticate, authorizeRoles('patient', 'reception', 'admin'), validate(appointmentCreateSchema), asyncHandler(createAppointment));
 router.put('/:id', authenticate, authorizeRoles('reception', 'admin'), validate(appointmentUpdateSchema), asyncHandler(updateAppointment));
 router.patch('/:id/status', authenticate, authorizeRoles('doctor', 'reception', 'admin'), validate(appointmentStatusSchema), asyncHandler(updateAppointmentStatus));

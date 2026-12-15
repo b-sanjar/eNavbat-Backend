@@ -14,6 +14,9 @@ Each item below is sized for about one day of work and lands on `main` with its 
 2. **CI.** GitHub Actions runs lint, typecheck (source and tests), tests and build on Node 20
    and 22 for every push to `main` and every pull request. ESLint with typescript-eslint;
    `any` is reported as a warning to tighten step by step.
+5. **Protect read endpoints.** Every appointment read needs a token. Patients only see their
+   own appointments (also when listing with filters), doctors only those booked with them, and
+   the daily queue is for reception and admins. User and stats reads were already guarded.
 
 ## Next
 
@@ -24,8 +27,6 @@ owner's go-ahead; until then the next item after them is picked.
    doctors, receptionists and admins are created by an admin.
 4. **Move the built-in staff accounts out of the code.** Seed the first admin from environment
    variables instead of credentials written in `authController.ts`.
-5. **Protect read endpoints.** Require a token on appointment, user and stats reads; patients
-   only see their own appointments, doctors only theirs.
 6. **Stricter input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for ids,
    bounded pagination (`pageSize` ≤ 100); make the `validate` middleware work for query strings
    on Express 5.
