@@ -11,3 +11,7 @@ export const userUpdateSchema = z.object({
   dateOfBirth: z.string().optional(),
   gender: z.enum(['male', 'female']).optional(),
 });
+
+export const userPasswordSchema = z.object({
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});

@@ -20,12 +20,3 @@ export const registerSchema = z.object({
 export const refreshSchema = z.object({
   refreshToken: z.string().min(10),
 });
-
-export const forgotPasswordSchema = z.object({
-  email: z.string().email(),
-});
-
-export const resetPasswordSchema = z.object({
-  token: z.string().regex(/^[a-f0-9]{64}$/, 'Invalid reset token'),
-  password: z.string().min(6),
-});

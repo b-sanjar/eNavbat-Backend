@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import type { Request, Response } from 'express';
 import { UserModel } from '../models/User';
 import { successResponse } from '../utils/apiResponse';
@@ -37,4 +38,18 @@ export const updateUser = async (req: Request, res: Response) => {
     return res.status(404).json({ success: false, data: null, message: 'User not found' });
   }
   return res.json(successResponse(user.toJSON()));
+};
+
+/** Admins set a new password for a user who has forgotten theirs. */
+export const setUserPassword = async (req: Request, res: Response) => {
+  const { password } = req.body as { password: string };
+
+  const user = await UserModel.findById(req.params.id);
+  if (!user) {
+    return res.status(404).json({ success: false, data: null, message: 'User not found' });
+  }
+
+  user.passwordHash = await bcrypt.hash(password, 10);
+  await user.save();
+  return res.json(successResponse({ ok: true }));
 };

@@ -14,8 +14,6 @@ export interface UserDocument extends mongoose.Document {
   passwordHash: string;
   dateOfBirth?: string;
   gender?: 'male' | 'female';
-  resetPasswordTokenHash?: string;
-  resetPasswordExpiresAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,9 +29,6 @@ const userSchema = new Schema<UserDocument>(
     passwordHash: { type: String, required: true },
     dateOfBirth: { type: String },
     gender: { type: String, enum: ['male', 'female'] },
-    // Only a SHA-256 hash of the emailed reset token is stored.
-    resetPasswordTokenHash: { type: String, index: { sparse: true } },
-    resetPasswordExpiresAt: { type: Date },
   },
   { timestamps: true }
 );
@@ -45,8 +40,6 @@ userSchema.set('toJSON', {
     delete ret._id;
     delete ret.__v;
     delete ret.passwordHash;
-    delete ret.resetPasswordTokenHash;
-    delete ret.resetPasswordExpiresAt;
     return ret;
   },
 });

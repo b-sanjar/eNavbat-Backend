@@ -4,14 +4,6 @@ import type { Request, Response } from 'express';
 import { UserModel, USER_ROLES } from '../models/User';
 import { env } from '../config/env';
 import { successResponse } from '../utils/apiResponse';
-import { mailer } from '../services/mailer';
-import {
-  buildResetEmail,
-  buildResetLink,
-  createResetToken,
-  hashResetToken,
-  resetTokenExpiry,
-} from '../services/passwordReset';
 
 const signToken = (payload: object, secret: string, expiresIn: string) =>
   jwt.sign(payload, secret as jwt.Secret, { expiresIn } as jwt.SignOptions);
@@ -146,60 +138,5 @@ export const refresh = async (req: Request, res: Response) => {
 };
 
 export const logout = async (_req: Request, res: Response) => {
-  return res.json(successResponse({ ok: true }));
-};
-
-const RESET_REQUESTED_MESSAGE = 'If an account exists for this email, a password reset link has been sent';
-
-export const forgotPassword = async (req: Request, res: Response) => {
-  const { email } = req.body as { email: string };
-
-  if (env.isProduction && !mailer.isConfigured()) {
-    // Answer the same way for every email, so this does not reveal which accounts exist.
-    console.error('Password reset requested, but SMTP is not configured');
-    return res
-      .status(503)
-      .json({ success: false, data: null, message: 'Password reset by email is not available right now' });
-  }
-
-  const user = await UserModel.findOne({ email });
-  if (!user) {
-    return res.json(successResponse({ message: RESET_REQUESTED_MESSAGE }));
-  }
-
-  const { token, tokenHash } = createResetToken();
-  user.resetPasswordTokenHash = tokenHash;
-  user.resetPasswordExpiresAt = resetTokenExpiry();
-  await user.save();
-
-  try {
-    await mailer.send(buildResetEmail(user.email, user.firstName, buildResetLink(token)));
-  } catch (error) {
-    // Same answer as for an unknown email; the failure is in the server logs.
-    console.error('Could not send the password reset email', error);
-  }
-
-  return res.json(successResponse({ message: RESET_REQUESTED_MESSAGE }));
-};
-
-export const resetPassword = async (req: Request, res: Response) => {
-  const { token, password } = req.body as { token: string; password: string };
-
-  const user = await UserModel.findOne({
-    resetPasswordTokenHash: hashResetToken(token),
-    resetPasswordExpiresAt: { $gt: new Date() },
-  });
-  if (!user) {
-    return res
-      .status(400)
-      .json({ success: false, data: null, message: 'The reset link is invalid or has expired' });
-  }
-
-  user.passwordHash = await bcrypt.hash(password, 10);
-  // The link works once.
-  user.resetPasswordTokenHash = undefined;
-  user.resetPasswordExpiresAt = undefined;
-  await user.save();
-
   return res.json(successResponse({ ok: true }));
 };

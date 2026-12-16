@@ -33,10 +33,9 @@ live app keeps working; when both sides must change, the API stays backward comp
 5. **[API] Ownership on appointment changes.** Cancelling, rating, changing the status of and
    deleting an appointment share one access check: patients only act on their own
    appointments, doctors only on those booked with them. Only completed visits can be rated.
-6. **[API+Web] Password reset by email.** The API no longer returns a reset token. It emails a
-   random single-use link (only its SHA-256 hash is stored, valid for 30 minutes) through any
-   SMTP provider, and answers the same way whether or not the email has an account. The web
-   app asks for the email, then sets the new password on `/reset-password` from the link.
+6. **[API+Web] Password reset by the admin.** Self-service reset is removed: returning the
+   token let anyone reset any account, and email delivery is not wanted. An admin sets a new
+   password for a user from the admin panel (`PUT /users/:id/password`, admin only).
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -75,7 +74,7 @@ These change how people sign in on the live deployment.
 15. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
     requests; a job marks missed visits as `no_show` on a schedule.
 16. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
-    and rate limiting on login, sign-up and password reset.
+    and rate limiting on login and sign-up.
 17. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
     booking form.
 18. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
