@@ -29,6 +29,11 @@ yarn dev               # http://localhost:5000/api/health
 | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Secrets for access and refresh tokens (required in production) |
 | `TOKEN_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN` | Token lifetimes, e.g. `1d`, `7d` |
 | `CORS_ORIGIN` | Comma-separated list of allowed frontend origins |
+| `FRONTEND_URL` | Web app address used in email links (defaults to the first `CORS_ORIGIN`) |
+| `SMTP_HOST`, `SMTP_PORT` | Mail server for password reset emails, e.g. `smtp.gmail.com` and `587`. Without it, emails are printed to the console in development, and password reset is turned off in production |
+| `SMTP_USER`, `SMTP_PASS` | Mail server login (for Gmail, an app password) |
+| `MAIL_FROM` | Sender shown in emails, e.g. `eNavbat <no-reply@your-domain>` |
+| `PASSWORD_RESET_TTL_MINUTES` | How long a reset link works (default `30`) |
 | `PORT` | Port to listen on (default `5000`) |
 
 ## Scripts

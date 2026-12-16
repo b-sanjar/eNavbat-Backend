@@ -26,6 +26,6 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  token: z.string().min(10),
+  token: z.string().regex(/^[a-f0-9]{64}$/, 'Invalid reset token'),
   password: z.string().min(6),
 });

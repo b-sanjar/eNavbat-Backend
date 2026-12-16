@@ -33,6 +33,10 @@ live app keeps working; when both sides must change, the API stays backward comp
 5. **[API] Ownership on appointment changes.** Cancelling, rating, changing the status of and
    deleting an appointment share one access check: patients only act on their own
    appointments, doctors only on those booked with them. Only completed visits can be rated.
+6. **[API+Web] Password reset by email.** The API no longer returns a reset token. It emails a
+   random single-use link (only its SHA-256 hash is stored, valid for 30 minutes) through any
+   SMTP provider, and answers the same way whether or not the email has an account. The web
+   app asks for the email, then sets the new password on `/reset-password` from the link.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -42,66 +46,63 @@ These change how people sign in on the live deployment.
   self-registration.
 - **[API] Staff accounts out of the code.** The admin and reception logins written in
   `authController.ts` move to a seed script driven by environment variables.
-- **[API+Web] Password reset by email.** `POST /auth/forgot-password` currently returns the
-  reset token in the response, so anyone who knows an email can reset that account's password.
-  Send the reset link by email instead (needs an email provider and its credentials).
 
 ## Next
 
 ### Fix what is broken or unsafe
 
-6. **[API] Appointment status rules.** Allow only real transitions (pending → confirmed →
+7. **[API] Appointment status rules.** Allow only real transitions (pending → confirmed →
    completed; pending or confirmed → cancelled or no_show) and answer 409 otherwise.
-7. **[API] Doctor profile ownership.** A doctor can save their own profile fields and working
+8. **[API] Doctor profile ownership.** A doctor can save their own profile fields and working
    hours (saving the profile page fails with 403 today) but not another doctor's.
-8. **[API] Strict input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for
+9. **[API] Strict input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for
    ids, bounded pagination (`pageSize` ≤ 100), and a `validate` middleware that works for
    query strings on Express 5.
-9. **[API] No double booking.** Reject a booking that overlaps another active appointment of
+10. **[API] No double booking.** Reject a booking that overlaps another active appointment of
    the same doctor with 409, backed by indexes on doctor, date and time.
-10. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
+11. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
     with setup and screenshots, and a GitHub Actions workflow for lint, typecheck and build.
-11. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
+12. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
     validation errors (taken booking slot, forbidden action, expired session).
 
 ### Add what is missing
 
-12. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
+13. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
     status flows against an in-memory MongoDB.
-13. **[API] Real free slots.** Build `GET /doctors/:id/schedule` from the doctor's working
+14. **[API] Real free slots.** Build `GET /doctors/:id/schedule` from the doctor's working
     hours, break and appointment length instead of a fixed 09:00–18:00 grid, in the clinic's
     time zone (Asia/Tashkent).
-14. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
+15. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
     requests; a job marks missed visits as `no_show` on a schedule.
-15. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
+16. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
     and rate limiting on login, sign-up and password reset.
-16. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
+17. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
     booking form.
-17. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
+18. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
     for caching, retries and consistent loading and error states.
-18. **[Web] Forms with react-hook-form and zod.** Also installed but unused; validate
+19. **[Web] Forms with react-hook-form and zod.** Also installed but unused; validate
     sign-up, booking and profile forms with the same rules as the API.
 
 ### New sections
 
-19. **[API+Web] Live queue.** Socket.IO events for new bookings and status changes, so the
+20. **[API+Web] Live queue.** Socket.IO events for new bookings and status changes, so the
     reception display, doctor list and patient dashboard update without reloading.
-20. **[Web] Public landing page.** Departments, doctors with ratings and free times, and a
+21. **[Web] Public landing page.** Departments, doctors with ratings and free times, and a
     "Book a visit" path; today `/` redirects straight to login.
-21. **[API+Web] Visit record.** On completing a visit the doctor records diagnosis,
+22. **[API+Web] Visit record.** On completing a visit the doctor records diagnosis,
     prescription and notes; the patient sees their visit history with these details.
-22. **[API+Web] Admin reports.** Appointments, no-shows and revenue per doctor and department
+23. **[API+Web] Admin reports.** Appointments, no-shows and revenue per doctor and department
     for a date range, with CSV export.
-23. **[API+Web] Reminders.** Telegram or SMS reminder the day before a visit (needs a bot
+24. **[API+Web] Reminders.** Telegram or SMS reminder the day before a visit (needs a bot
     token or SMS provider from the owner).
-24. **[Web] Languages.** Uzbek, Russian and English interface.
+25. **[Web] Languages.** Uzbek, Russian and English interface.
 
 ### Modernize
 
-25. **[API] Dependency upgrade.** Express 5 types, zod 4 (same as Web), bcryptjs 3, latest
+26. **[API] Dependency upgrade.** Express 5 types, zod 4 (same as Web), bcryptjs 3, latest
     Mongoose 8, `tsx` instead of `ts-node-dev`.
-26. **[API] API documentation.** OpenAPI spec served with Swagger UI at `/api/docs`.
-27. **[API] Operations.** Structured logs with request ids, graceful shutdown, Dockerfile and
+27. **[API] API documentation.** OpenAPI spec served with Swagger UI at `/api/docs`.
+28. **[API] Operations.** Structured logs with request ids, graceful shutdown, Dockerfile and
     docker-compose (API + MongoDB).
-28. **[Web] Faster first load.** Lazy-load each role's pages; the main bundle is over 500 kB
+29. **[Web] Faster first load.** Lazy-load each role's pages; the main bundle is over 500 kB
     today.
