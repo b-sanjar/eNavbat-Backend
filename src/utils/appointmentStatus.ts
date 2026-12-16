@@ -1,4 +1,25 @@
-import { AppointmentModel, type AppointmentDocument } from '../models/Appointment';
+import { AppointmentModel, type AppointmentDocument, type AppointmentStatus } from '../models/Appointment';
+
+/**
+ * Where an appointment may go from each status. Completed, cancelled and
+ * no-show visits are final.
+ */
+export const STATUS_TRANSITIONS: Record<AppointmentStatus, readonly AppointmentStatus[]> = {
+  pending: ['confirmed', 'cancelled', 'no_show'],
+  confirmed: ['completed', 'cancelled', 'no_show'],
+  completed: [],
+  cancelled: [],
+  no_show: [],
+};
+
+/** Statuses a new booking may start in. */
+export const INITIAL_STATUSES: readonly AppointmentStatus[] = ['pending', 'confirmed'];
+
+export const canChangeStatus = (from: AppointmentStatus, to: AppointmentStatus) =>
+  STATUS_TRANSITIONS[from].includes(to);
+
+export const statusChangeError = (from: AppointmentStatus, to: AppointmentStatus) =>
+  from === to ? `Appointment is already ${from}` : `Cannot change status from ${from} to ${to}`;
 
 type AppointmentTiming = Pick<AppointmentDocument, 'date' | 'time' | 'duration' | 'status'>;
 

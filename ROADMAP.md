@@ -36,6 +36,10 @@ live app keeps working; when both sides must change, the API stays backward comp
 6. **[API+Web] Password reset by the admin.** Self-service reset is removed: returning the
    token let anyone reset any account, and email delivery is not wanted. An admin sets a new
    password for a user from the admin panel (`PUT /users/:id/password`, admin only).
+7. **[API] Appointment status rules.** Only real transitions are allowed (pending → confirmed
+   → completed; pending or confirmed → cancelled or no_show), on every endpoint that changes a
+   status, and anything else answers 409. Patients always book for themselves and start as
+   pending; staff may book a visit as pending or confirmed.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -50,8 +54,6 @@ These change how people sign in on the live deployment.
 
 ### Fix what is broken or unsafe
 
-7. **[API] Appointment status rules.** Allow only real transitions (pending → confirmed →
-   completed; pending or confirmed → cancelled or no_show) and answer 409 otherwise.
 8. **[API] Doctor profile ownership.** A doctor can save their own profile fields and working
    hours (saving the profile page fails with 403 today) but not another doctor's.
 9. **[API] Strict input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for
@@ -59,49 +61,52 @@ These change how people sign in on the live deployment.
    query strings on Express 5.
 10. **[API] No double booking.** Reject a booking that overlaps another active appointment of
    the same doctor with 409, backed by indexes on doctor, date and time.
-11. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
+11. **[Web] Visit status actions.** The web app can only delete appointments today. Give
+   doctors and reception Confirm, Complete, No-show and Cancel buttons that follow the API's
+   status rules, and let patients cancel their own upcoming visits instead of deleting them.
+12. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
     with setup and screenshots, and a GitHub Actions workflow for lint, typecheck and build.
-12. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
+13. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
     validation errors (taken booking slot, forbidden action, expired session).
 
 ### Add what is missing
 
-13. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
+14. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
     status flows against an in-memory MongoDB.
-14. **[API] Real free slots.** Build `GET /doctors/:id/schedule` from the doctor's working
+15. **[API] Real free slots.** Build `GET /doctors/:id/schedule` from the doctor's working
     hours, break and appointment length instead of a fixed 09:00–18:00 grid, in the clinic's
     time zone (Asia/Tashkent).
-15. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
+16. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
     requests; a job marks missed visits as `no_show` on a schedule.
-16. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
+17. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
     and rate limiting on login and sign-up.
-17. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
+18. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
     booking form.
-18. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
+19. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
     for caching, retries and consistent loading and error states.
-19. **[Web] Forms with react-hook-form and zod.** Also installed but unused; validate
+20. **[Web] Forms with react-hook-form and zod.** Also installed but unused; validate
     sign-up, booking and profile forms with the same rules as the API.
 
 ### New sections
 
-20. **[API+Web] Live queue.** Socket.IO events for new bookings and status changes, so the
+21. **[API+Web] Live queue.** Socket.IO events for new bookings and status changes, so the
     reception display, doctor list and patient dashboard update without reloading.
-21. **[Web] Public landing page.** Departments, doctors with ratings and free times, and a
+22. **[Web] Public landing page.** Departments, doctors with ratings and free times, and a
     "Book a visit" path; today `/` redirects straight to login.
-22. **[API+Web] Visit record.** On completing a visit the doctor records diagnosis,
+23. **[API+Web] Visit record.** On completing a visit the doctor records diagnosis,
     prescription and notes; the patient sees their visit history with these details.
-23. **[API+Web] Admin reports.** Appointments, no-shows and revenue per doctor and department
+24. **[API+Web] Admin reports.** Appointments, no-shows and revenue per doctor and department
     for a date range, with CSV export.
-24. **[API+Web] Reminders.** Telegram or SMS reminder the day before a visit (needs a bot
+25. **[API+Web] Reminders.** Telegram or SMS reminder the day before a visit (needs a bot
     token or SMS provider from the owner).
-25. **[Web] Languages.** Uzbek, Russian and English interface.
+26. **[Web] Languages.** Uzbek, Russian and English interface.
 
 ### Modernize
 
-26. **[API] Dependency upgrade.** Express 5 types, zod 4 (same as Web), bcryptjs 3, latest
+27. **[API] Dependency upgrade.** Express 5 types, zod 4 (same as Web), bcryptjs 3, latest
     Mongoose 8, `tsx` instead of `ts-node-dev`.
-27. **[API] API documentation.** OpenAPI spec served with Swagger UI at `/api/docs`.
-28. **[API] Operations.** Structured logs with request ids, graceful shutdown, Dockerfile and
+28. **[API] API documentation.** OpenAPI spec served with Swagger UI at `/api/docs`.
+29. **[API] Operations.** Structured logs with request ids, graceful shutdown, Dockerfile and
     docker-compose (API + MongoDB).
-29. **[Web] Faster first load.** Lazy-load each role's pages; the main bundle is over 500 kB
+30. **[Web] Faster first load.** Lazy-load each role's pages; the main bundle is over 500 kB
     today.

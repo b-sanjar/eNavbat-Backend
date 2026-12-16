@@ -5,7 +5,12 @@ import { DoctorModel } from '../models/Doctor';
 import { DepartmentModel } from '../models/Department';
 import { NotificationModel } from '../models/Notification';
 import { successResponse } from '../utils/apiResponse';
-import { cancelOverdueAppointments } from '../utils/appointmentStatus';
+import {
+  INITIAL_STATUSES,
+  canChangeStatus,
+  cancelOverdueAppointments,
+  statusChangeError,
+} from '../utils/appointmentStatus';
 import type { AuthRequest } from '../middleware/auth';
 import {
   canAccessAppointment,
@@ -17,6 +22,9 @@ const getToday = () => new Date().toISOString().slice(0, 10);
 
 const forbidden = (res: Response) =>
   res.status(403).json({ success: false, data: null, message: 'Forbidden' });
+
+const conflict = (res: Response, message: string) =>
+  res.status(409).json({ success: false, data: null, message });
 
 // Routes that use these handlers run `authenticate` first, so the user is always set.
 const requestUser = (req: Request): RequestUser => (req as AuthRequest).user as RequestUser;
@@ -205,7 +213,19 @@ export const getAppointment = async (req: Request, res: Response) => {
 };
 
 export const createAppointment = async (req: Request, res: Response) => {
+  const user = requestUser(req);
   const payload = { ...req.body };
+  if (user.role === 'patient') {
+    // Patients book for themselves, and their bookings wait for confirmation.
+    payload.patientId = user.userId;
+    payload.status = 'pending';
+  } else if (payload.status && !INITIAL_STATUSES.includes(payload.status)) {
+    return res.status(400).json({
+      success: false,
+      data: null,
+      message: `A new appointment can only be ${INITIAL_STATUSES.join(' or ')}`,
+    });
+  }
   if (!payload.price) {
     const doctor = await DoctorModel.findById(payload.doctorId);
     if (doctor?.price) {
@@ -220,11 +240,24 @@ export const createAppointment = async (req: Request, res: Response) => {
 };
 
 export const updateAppointment = async (req: Request, res: Response) => {
-  const appointment = await AppointmentModel.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+  const changes = req.body as Partial<{ status: AppointmentStatus }> & Record<string, unknown>;
+  const appointment = await AppointmentModel.findById(req.params.id);
   if (!appointment) {
     return res.status(404).json({ success: false, data: null, message: 'Appointment not found' });
   }
+
+  const previousStatus = appointment.status;
+  const statusChanged = changes.status !== undefined && changes.status !== previousStatus;
+  if (statusChanged && !canChangeStatus(previousStatus, changes.status!)) {
+    return conflict(res, statusChangeError(previousStatus, changes.status!));
+  }
+
+  appointment.set(changes);
+  await appointment.save();
   const [enriched] = await enrichAppointments([appointment as any]);
+  if (statusChanged) {
+    await createAppointmentNotifications(appointment, 'status');
+  }
   return res.json(successResponse(enriched));
 };
 
@@ -252,6 +285,9 @@ export const updateAppointmentStatus = async (req: Request, res: Response) => {
   if (!appointment) {
     return res;
   }
+  if (!canChangeStatus(appointment.status, status)) {
+    return conflict(res, statusChangeError(appointment.status, status));
+  }
   appointment.status = status;
   await appointment.save();
   const [enriched] = await enrichAppointments([appointment as any]);
@@ -264,6 +300,9 @@ export const cancelAppointment = async (req: Request, res: Response) => {
   const appointment = await loadAccessibleAppointment(req, res);
   if (!appointment) {
     return res;
+  }
+  if (!canChangeStatus(appointment.status, 'cancelled')) {
+    return conflict(res, statusChangeError(appointment.status, 'cancelled'));
   }
   appointment.status = 'cancelled';
   if (reason) {
