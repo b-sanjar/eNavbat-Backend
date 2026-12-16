@@ -43,6 +43,10 @@ live app keeps working; when both sides must change, the API stays backward comp
 8. **[Web] Visit status actions.** Doctors, reception and admins confirm, finish, mark a
    no-show or cancel a visit from its dialog, following the API's status rules. Patients cancel
    upcoming visits instead of deleting them, so they stay in their history.
+9. **[API] Doctor profile ownership.** A doctor saves their own specialization, experience,
+   education, photo and working hours, but not another doctor's, and price, rating and
+   department stay with admins. Name, email and phone stay the same on the doctor's login
+   account and profile, so a new email no longer cuts a doctor off from their profile.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -57,8 +61,6 @@ These change how people sign in on the live deployment.
 
 ### Fix what is broken or unsafe
 
-9. **[API] Doctor profile ownership.** A doctor can save their own profile fields and working
-   hours (saving the profile page fails with 403 today) but not another doctor's.
 10. **[API] Strict input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for
    ids, bounded pagination (`pageSize` ≤ 100), and a `validate` middleware that works for
    query strings on Express 5.

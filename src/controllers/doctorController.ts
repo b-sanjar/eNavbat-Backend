@@ -7,6 +7,20 @@ import { successResponse } from '../utils/apiResponse';
 import { NotificationModel } from '../models/Notification';
 import { DepartmentModel } from '../models/Department';
 import type { AuthRequest } from '../middleware/auth';
+import { findDoctorProfileIdForUser, type RequestUser } from '../services/appointmentAccess';
+import { DOCTOR_EDITABLE_FIELDS, sharedProfileChanges } from '../services/doctorProfile';
+
+const forbidden = (res: Response, message = 'Forbidden') =>
+  res.status(403).json({ success: false, data: null, message });
+
+/** Admins may change any doctor profile, a doctor only their own. */
+const canEditDoctorProfile = async (req: Request) => {
+  const user = (req as AuthRequest).user as RequestUser;
+  if (user.role === 'admin') {
+    return true;
+  }
+  return user.role === 'doctor' && (await findDoctorProfileIdForUser(user.userId)) === req.params.id;
+};
 
 export const listDoctors = async (req: Request, res: Response) => {
   const { departmentId } = req.query as { departmentId?: string };
@@ -146,14 +160,42 @@ export const createDoctor = async (req: Request, res: Response) => {
 };
 
 export const updateDoctor = async (req: Request, res: Response) => {
-  const doctor = await DoctorModel.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+  const user = (req as AuthRequest).user as RequestUser;
+  const changes = req.body as Record<string, unknown>;
+
+  if (!(await canEditDoctorProfile(req))) {
+    return forbidden(res);
+  }
+  if (user.role !== 'admin') {
+    const adminOnly = Object.keys(changes).filter(
+      (field) => !(DOCTOR_EDITABLE_FIELDS as readonly string[]).includes(field)
+    );
+    if (adminOnly.length > 0) {
+      return forbidden(res, `Only admins can change ${adminOnly.join(', ')}`);
+    }
+  }
+
+  const doctor = await DoctorModel.findById(req.params.id);
   if (!doctor) {
     return res.status(404).json({ success: false, data: null, message: 'Doctor not found' });
+  }
+
+  const previousEmail = doctor.email;
+  doctor.set(changes);
+  await doctor.save();
+
+  // Keep the doctor's login account in step with the profile.
+  const shared = sharedProfileChanges(changes);
+  if (Object.keys(shared).length > 0) {
+    await UserModel.updateOne({ email: previousEmail, role: 'doctor' }, { $set: shared });
   }
   return res.json(successResponse(doctor.toJSON()));
 };
 
 export const updateWorkingHours = async (req: Request, res: Response) => {
+  if (!(await canEditDoctorProfile(req))) {
+    return forbidden(res);
+  }
   const doctor = await DoctorModel.findByIdAndUpdate(
     req.params.id,
     { $set: { workingHours: req.body.workingHours ?? [] } },

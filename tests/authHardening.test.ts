@@ -32,7 +32,7 @@ describe('authenticate', () => {
 
 describe('PUT /api/users/:id', () => {
   it('does not let a patient promote their own account', async () => {
-    const update = vi.spyOn(UserModel, 'findByIdAndUpdate');
+    const find = vi.spyOn(UserModel, 'findById');
 
     const res = await request(app)
       .put('/api/users/patient-1')
@@ -40,13 +40,21 @@ describe('PUT /api/users/:id', () => {
       .send({ role: 'admin' });
 
     expect(res.status).toBe(403);
-    expect(update).not.toHaveBeenCalled();
+    expect(find).not.toHaveBeenCalled();
   });
 
   it('still lets a patient edit their own profile fields', async () => {
-    const update = vi
-      .spyOn(UserModel, 'findByIdAndUpdate')
-      .mockResolvedValue({ toJSON: () => ({ id: 'patient-1', firstName: 'Ali' }) } as never);
+    const user = {
+      email: 'ali@example.com',
+      role: 'patient',
+      firstName: 'Vali',
+      set(changes: Record<string, unknown>) {
+        Object.assign(user, changes);
+      },
+      save: vi.fn().mockResolvedValue(undefined),
+      toJSON: () => ({ id: 'patient-1', firstName: user.firstName }),
+    };
+    vi.spyOn(UserModel, 'findById').mockResolvedValue(user as never);
 
     const res = await request(app)
       .put('/api/users/patient-1')
@@ -54,6 +62,7 @@ describe('PUT /api/users/:id', () => {
       .send({ firstName: 'Ali' });
 
     expect(res.status).toBe(200);
-    expect(update).toHaveBeenCalledWith('patient-1', { $set: { firstName: 'Ali' } }, { new: true });
+    expect(user.firstName).toBe('Ali');
+    expect(user.save).toHaveBeenCalledOnce();
   });
 });

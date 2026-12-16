@@ -20,7 +20,7 @@ router.post('/', authenticate, authorizeRoles('admin'), validate(doctorCreateSch
 router.get('/by-user/:userId', asyncHandler(getDoctorByUser));
 router.get('/:id', asyncHandler(getDoctor));
 router.get('/:id/schedule', asyncHandler(getDoctorSchedule));
-router.put('/:id', authenticate, authorizeRoles('admin'), validate(doctorUpdateSchema), asyncHandler(updateDoctor));
+router.put('/:id', authenticate, authorizeRoles('doctor', 'admin'), validate(doctorUpdateSchema), asyncHandler(updateDoctor));
 router.patch('/:id/working-hours', authenticate, authorizeRoles('doctor', 'admin'), validate(workingHoursSchema), asyncHandler(updateWorkingHours));
 
 export default router;

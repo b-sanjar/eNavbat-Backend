@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { UserModel } from '../models/User';
 import { successResponse } from '../utils/apiResponse';
 import type { AuthRequest } from '../middleware/auth';
+import { syncDoctorProfileFromUser } from '../services/doctorProfile';
 
 export const listUsers = async (req: Request, res: Response) => {
   const { role } = req.query as { role?: string };
@@ -33,9 +34,16 @@ export const updateUser = async (req: Request, res: Response) => {
     return res.status(403).json({ success: false, data: null, message: 'Only admins can change roles' });
   }
 
-  const user = await UserModel.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+  const user = await UserModel.findById(req.params.id);
   if (!user) {
     return res.status(404).json({ success: false, data: null, message: 'User not found' });
+  }
+
+  const previousEmail = user.email;
+  user.set(req.body);
+  await user.save();
+  if (user.role === 'doctor') {
+    await syncDoctorProfileFromUser(previousEmail, req.body);
   }
   return res.json(successResponse(user.toJSON()));
 };
