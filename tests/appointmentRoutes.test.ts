@@ -55,7 +55,7 @@ describe('appointment reads are scoped by role', () => {
     const find = vi.spyOn(AppointmentModel, 'find').mockReturnValue(query as never);
 
     const res = await request(app)
-      .get('/api/appointments?patientId=someone-else')
+      .get('/api/appointments?patientId=64b7f0c2a1b2c3d4e5f60718')
       .set('Authorization', `Bearer ${tokenFor('patient', 'patient-1')}`);
 
     expect(res.status).toBe(200);

@@ -1,5 +1,9 @@
 import type { Request, Response } from 'express';
 import { AppointmentModel, AppointmentStatus } from '../models/Appointment';
+import type { z } from 'zod';
+import type { appointmentListQuerySchema } from '../validators/appointmentValidator';
+
+type AppointmentListQuery = z.infer<typeof appointmentListQuerySchema>;
 import { UserModel } from '../models/User';
 import { DoctorModel } from '../models/Doctor';
 import { DepartmentModel } from '../models/Department';
@@ -113,13 +117,11 @@ export const listAppointments = async (req: Request, res: Response) => {
     departmentId,
     dateFrom,
     dateTo,
-    page = '1',
-    pageSize = '10',
-  } = req.query as Record<string, string>;
+    page: pageNumber,
+    pageSize: pageSizeNumber,
+  } = req.query as unknown as AppointmentListQuery;
 
   const user = requestUser(req);
-  const pageNumber = Number(page);
-  const pageSizeNumber = Number(pageSize);
 
   const filter: Record<string, any> = {};
   if (status) filter.status = status;

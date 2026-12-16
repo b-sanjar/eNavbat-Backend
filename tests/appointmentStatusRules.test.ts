@@ -124,9 +124,10 @@ describe('PATCH /api/appointments/:id/cancel', () => {
 });
 
 describe('POST /api/appointments', () => {
+  const otherPatientId = '64b7f0c2a1b2c3d4e5f60718';
   const booking = {
-    patientId: 'patient-2',
-    doctorId: 'doctor-profile-1',
+    patientId: otherPatientId,
+    doctorId: '64b7f0c2a1b2c3d4e5f60719',
     departmentId: 'dept-1',
     date: '2026-12-20',
     time: '10:00',
@@ -153,7 +154,7 @@ describe('POST /api/appointments', () => {
       .send({ ...booking, status: 'confirmed' });
 
     expect(res.status).toBe(201);
-    expect(create.mock.calls[0][0]).toMatchObject({ patientId: 'patient-2', status: 'confirmed' });
+    expect(create.mock.calls[0][0]).toMatchObject({ patientId: otherPatientId, status: 'confirmed' });
   });
 
   it('does not create a visit that is already finished', async () => {

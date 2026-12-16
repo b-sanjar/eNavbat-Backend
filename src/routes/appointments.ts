@@ -6,6 +6,7 @@ import {
   appointmentCreateSchema,
   appointmentUpdateSchema,
   appointmentStatusSchema,
+  appointmentListQuerySchema,
   appointmentCancelSchema,
   appointmentRateSchema,
 } from '../validators/appointmentValidator';
@@ -25,7 +26,7 @@ import {
 
 const router = Router();
 
-router.get('/', authenticate, asyncHandler(listAppointments));
+router.get('/', authenticate, validate(appointmentListQuerySchema, 'query'), asyncHandler(listAppointments));
 router.get('/today', authenticate, authorizeRoles('reception', 'admin'), asyncHandler(getTodayAppointments));
 router.get('/patient/:id', authenticate, authorizeRoles('patient', 'doctor', 'reception', 'admin'), asyncHandler(getPatientAppointments));
 router.get('/doctor/:id', authenticate, authorizeRoles('doctor', 'reception', 'admin'), asyncHandler(getDoctorAppointments));

@@ -1,3 +1,4 @@
+import { clockTime, isoDate } from './common';
 import { z } from 'zod';
 
 export const doctorUpdateSchema = z.object({
@@ -33,10 +34,26 @@ export const workingHoursSchema = z.object({
   workingHours: z.array(
     z.object({
       dayOfWeek: z.number().int().min(0).max(6),
-      startTime: z.string().min(4),
-      endTime: z.string().min(4),
-      breakStart: z.string().optional(),
-      breakEnd: z.string().optional(),
+      startTime: clockTime,
+      endTime: clockTime,
+      breakStart: clockTime.optional(),
+      breakEnd: clockTime.optional(),
     })
-  ),
+    // HH:mm strings compare correctly as text.
+    .refine((day) => day.startTime < day.endTime, { message: 'startTime must be before endTime' })
+    .refine((day) => !day.breakStart === !day.breakEnd, { message: 'breakStart and breakEnd go together' })
+    .refine(
+      (day) =>
+        !day.breakStart ||
+        (day.startTime <= day.breakStart && day.breakStart < day.breakEnd! && day.breakEnd! <= day.endTime),
+      { message: 'the break must fit inside the working hours' }
+    )
+  )
+  .refine((days) => new Set(days.map((day) => day.dayOfWeek)).size === days.length, {
+    message: 'each day of the week can appear only once',
+  }),
+});
+
+export const scheduleQuerySchema = z.object({
+  date: isoDate,
 });

@@ -47,6 +47,11 @@ live app keeps working; when both sides must change, the API stays backward comp
    education, photo and working hours, but not another doctor's, and price, rating and
    department stay with admins. Name, email and phone stay the same on the doctor's login
    account and profile, so a new email no longer cuts a doctor off from their profile.
+10. **[API] Strict input validation.** Dates must be real `YYYY-MM-DD` days, times `HH:mm`,
+    patient and doctor ids valid ids, and working hours must make sense (start before end,
+    break inside the day, each weekday once). The appointment list checks its filters and caps
+    `pageSize` at 100. Validation now works for query strings on Express 5, and every error
+    names the field, e.g. `time: must be a time in HH:mm format`.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -61,9 +66,6 @@ These change how people sign in on the live deployment.
 
 ### Fix what is broken or unsafe
 
-10. **[API] Strict input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for
-   ids, bounded pagination (`pageSize` ≤ 100), and a `validate` middleware that works for
-   query strings on Express 5.
 11. **[API] No double booking.** Reject a booking that overlaps another active appointment of
    the same doctor with 409, backed by indexes on doctor, date and time.
 12. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
