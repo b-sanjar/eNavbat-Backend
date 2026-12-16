@@ -40,6 +40,9 @@ live app keeps working; when both sides must change, the API stays backward comp
    → completed; pending or confirmed → cancelled or no_show), on every endpoint that changes a
    status, and anything else answers 409. Patients always book for themselves and start as
    pending; staff may book a visit as pending or confirmed.
+8. **[Web] Visit status actions.** Doctors, reception and admins confirm, finish, mark a
+   no-show or cancel a visit from its dialog, following the API's status rules. Patients cancel
+   upcoming visits instead of deleting them, so they stay in their history.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -54,16 +57,13 @@ These change how people sign in on the live deployment.
 
 ### Fix what is broken or unsafe
 
-8. **[API] Doctor profile ownership.** A doctor can save their own profile fields and working
+9. **[API] Doctor profile ownership.** A doctor can save their own profile fields and working
    hours (saving the profile page fails with 403 today) but not another doctor's.
-9. **[API] Strict input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for
+10. **[API] Strict input validation.** `YYYY-MM-DD` dates, `HH:mm` times, ObjectId format for
    ids, bounded pagination (`pageSize` ≤ 100), and a `validate` middleware that works for
    query strings on Express 5.
-10. **[API] No double booking.** Reject a booking that overlaps another active appointment of
+11. **[API] No double booking.** Reject a booking that overlaps another active appointment of
    the same doctor with 409, backed by indexes on doctor, date and time.
-11. **[Web] Visit status actions.** The web app can only delete appointments today. Give
-   doctors and reception Confirm, Complete, No-show and Cancel buttons that follow the API's
-   status rules, and let patients cancel their own upcoming visits instead of deleting them.
 12. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
     with setup and screenshots, and a GitHub Actions workflow for lint, typecheck and build.
 13. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
