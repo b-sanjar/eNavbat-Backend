@@ -7,6 +7,7 @@ import { successResponse } from '../utils/apiResponse';
 import { NotificationModel } from '../models/Notification';
 import { DepartmentModel } from '../models/Department';
 import type { AuthRequest } from '../middleware/auth';
+import { SLOT_HOLDING_STATUSES, slotsOverlap } from '../services/bookingConflicts';
 import { findDoctorProfileIdForUser, type RequestUser } from '../services/appointmentAccess';
 import { DOCTOR_EDITABLE_FIELDS, sharedProfileChanges } from '../services/doctorProfile';
 
@@ -56,14 +57,19 @@ export const getDoctorSchedule = async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, data: null, message: 'date is required' });
   }
 
-  const appointments = await AppointmentModel.find({ doctorId: req.params.id, date });
-  const occupied = new Set(appointments.map((appt: any) => appt.time));
+  // Cancelled, finished and missed visits do not block a slot.
+  const booked = await AppointmentModel.find({
+    doctorId: req.params.id,
+    date,
+    status: { $in: SLOT_HOLDING_STATUSES },
+  });
 
   const slots = Array.from({ length: 18 }).map((_, index) => {
     const hour = 9 + Math.floor(index / 2);
     const minute = index % 2 === 0 ? '00' : '30';
     const time = `${hour.toString().padStart(2, '0')}:${minute}`;
-    return { time, isAvailable: !occupied.has(time) };
+    const slot = { time, duration: 30 };
+    return { time, isAvailable: !booked.some((appointment) => slotsOverlap(slot, appointment)) };
   });
 
   return res.json(successResponse({ date, slots }));

@@ -52,6 +52,11 @@ live app keeps working; when both sides must change, the API stays backward comp
     break inside the day, each weekday once). The appointment list checks its filters and caps
     `pageSize` at 100. Validation now works for query strings on Express 5, and every error
     names the field, e.g. `time: must be a time in HH:mm format`.
+11. **[API] No double booking.** Creating or moving an appointment answers 409 when it
+    overlaps an active (pending or confirmed) visit of the same doctor or the same patient,
+    using each visit's duration. Indexes on doctor, patient, date and status keep the check
+    fast. A doctor's free slots now ignore cancelled and finished visits and block every slot a
+    longer visit covers.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -66,8 +71,6 @@ These change how people sign in on the live deployment.
 
 ### Fix what is broken or unsafe
 
-11. **[API] No double booking.** Reject a booking that overlaps another active appointment of
-   the same doctor with 409, backed by indexes on doctor, date and time.
 12. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
     with setup and screenshots, and a GitHub Actions workflow for lint, typecheck and build.
 13. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
@@ -76,7 +79,9 @@ These change how people sign in on the live deployment.
 ### Add what is missing
 
 14. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
-    status flows against an in-memory MongoDB.
+    status flows against an in-memory MongoDB. Also close the last gap in double-booking
+    protection: two bookings sent at the same instant can both pass the check, so take the
+    slot inside a transaction.
 15. **[API] Real free slots.** Build `GET /doctors/:id/schedule` from the doctor's working
     hours, break and appointment length instead of a fixed 09:00–18:00 grid, in the clinic's
     time zone (Asia/Tashkent).

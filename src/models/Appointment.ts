@@ -51,6 +51,10 @@ const appointmentSchema = new Schema<AppointmentDocument>(
   { timestamps: true }
 );
 
+// Booking checks look up one day of a doctor's or a patient's active appointments.
+appointmentSchema.index({ doctorId: 1, date: 1, status: 1 });
+appointmentSchema.index({ patientId: 1, date: 1, status: 1 });
+
 appointmentSchema.set('toJSON', {
   virtuals: true,
   transform: (_doc: mongoose.Document, ret: any) => {

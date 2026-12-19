@@ -1,5 +1,10 @@
 import type { Request, Response } from 'express';
 import { AppointmentModel, AppointmentStatus } from '../models/Appointment';
+import {
+  BOOKING_CONFLICT_MESSAGES,
+  SLOT_HOLDING_STATUSES,
+  findBookingConflict,
+} from '../services/bookingConflicts';
 import type { z } from 'zod';
 import type { appointmentListQuerySchema } from '../validators/appointmentValidator';
 
@@ -228,6 +233,11 @@ export const createAppointment = async (req: Request, res: Response) => {
       message: `A new appointment can only be ${INITIAL_STATUSES.join(' or ')}`,
     });
   }
+  const conflict = await findBookingConflict(payload);
+  if (conflict) {
+    return res.status(409).json({ success: false, data: null, message: BOOKING_CONFLICT_MESSAGES[conflict] });
+  }
+
   if (!payload.price) {
     const doctor = await DoctorModel.findById(payload.doctorId);
     if (doctor?.price) {
@@ -255,6 +265,23 @@ export const updateAppointment = async (req: Request, res: Response) => {
   }
 
   appointment.set(changes);
+
+  const slotChanged = ['doctorId', 'patientId', 'date', 'time', 'duration'].some((field) => field in changes);
+  const holdsSlot = (SLOT_HOLDING_STATUSES as readonly string[]).includes(appointment.status);
+  if (slotChanged && holdsSlot) {
+    const conflict = await findBookingConflict({
+      doctorId: appointment.doctorId,
+      patientId: appointment.patientId,
+      date: appointment.date,
+      time: appointment.time,
+      duration: appointment.duration,
+      excludeId: appointment.id,
+    });
+    if (conflict) {
+      return res.status(409).json({ success: false, data: null, message: BOOKING_CONFLICT_MESSAGES[conflict] });
+    }
+  }
+
   await appointment.save();
   const [enriched] = await enrichAppointments([appointment as any]);
   if (statusChanged) {

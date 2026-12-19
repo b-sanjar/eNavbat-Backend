@@ -41,6 +41,8 @@ beforeEach(() => {
   vi.spyOn(DepartmentModel, 'find').mockResolvedValue([] as never);
   vi.spyOn(DoctorModel, 'findById').mockResolvedValue(null as never);
   vi.spyOn(NotificationModel, 'create').mockResolvedValue({} as never);
+  // No other bookings on that day.
+  vi.spyOn(AppointmentModel, 'find').mockResolvedValue([] as never);
 });
 
 afterEach(() => {
