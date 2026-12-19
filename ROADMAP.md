@@ -57,6 +57,9 @@ live app keeps working; when both sides must change, the API stays backward comp
     using each visit's duration. Indexes on doctor, patient, date and status keep the check
     fast. A doctor's free slots now ignore cancelled and finished visits and block every slot a
     longer visit covers.
+12. **[Web] Project baseline.** `package-lock.json` is synced so `npm ci` works, a README
+    covers setup, environment, scripts, roles and deployment, and GitHub Actions runs lint,
+    typecheck and build on Node 20 and 22.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -71,8 +74,6 @@ These change how people sign in on the live deployment.
 
 ### Fix what is broken or unsafe
 
-12. **[Web] Project baseline.** Sync `package-lock.json` (`npm ci` fails today), add a README
-    with setup and screenshots, and a GitHub Actions workflow for lint, typecheck and build.
 13. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
     validation errors (taken booking slot, forbidden action, expired session).
 
