@@ -60,6 +60,9 @@ live app keeps working; when both sides must change, the API stays backward comp
 12. **[Web] Project baseline.** `package-lock.json` is synced so `npm ci` works, a README
     covers setup, environment, scripts, roles and deployment, and GitHub Actions runs lint,
     typecheck and build on Node 20 and 22.
+13. **[Web] Clear messages for API answers.** Every API error is shown as short Uzbek text:
+    booking clashes, status changes, duplicate emails, wrong login and each field of a
+    validation error, with status-based messages for offline, timeout, 401, 403, 404 and 5xx.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -72,10 +75,7 @@ These change how people sign in on the live deployment.
 
 ## Next
 
-### Fix what is broken or unsafe
-
-13. **[Web] Clear messages for API answers.** Show readable messages for 401, 403, 409 and
-    validation errors (taken booking slot, forbidden action, expired session).
+Everything known to be broken or unsafe is fixed; the rest adds what is missing.
 
 ### Add what is missing
 
