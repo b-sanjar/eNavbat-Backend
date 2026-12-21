@@ -15,6 +15,7 @@ import { DoctorModel } from '../models/Doctor';
 import { DepartmentModel } from '../models/Department';
 import { NotificationModel } from '../models/Notification';
 import { successResponse } from '../utils/apiResponse';
+import { objectIdsOnly } from '../utils/objectIds';
 import {
   INITIAL_STATUSES,
   canChangeStatus,
@@ -47,9 +48,10 @@ const enrichAppointments = async (appointments: any[]) => {
     return [];
   }
 
-  const patientIds = Array.from(new Set(appointments.map((item) => item.patientId).filter(Boolean)));
-  const doctorIds = Array.from(new Set(appointments.map((item) => item.doctorId).filter(Boolean)));
-  const departmentIds = Array.from(new Set(appointments.map((item) => item.departmentId).filter(Boolean)));
+  // Doctors without a department point at "unassigned", which is not an id.
+  const patientIds = objectIdsOnly(appointments.map((item) => item.patientId));
+  const doctorIds = objectIdsOnly(appointments.map((item) => item.doctorId));
+  const departmentIds = objectIdsOnly(appointments.map((item) => item.departmentId));
 
   const [patients, doctors, departments] = await Promise.all([
     UserModel.find({ _id: { $in: patientIds } }),

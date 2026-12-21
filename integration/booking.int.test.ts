@@ -70,6 +70,8 @@ beforeEach(async () => {
 });
 
 describe('booking a visit', () => {
+  // The doctor has no department, so the booking points at "unassigned". Building the answer
+  // used to query that as an id and fail with 400 after the visit was already saved.
   it("books a free slot at the doctor's price and keeps the slot for one patient", async () => {
     const first = await book(alice.token, slot(alice, '10:00'));
     expect({ status: first.status, message: first.body.message }).toEqual({ status: 201, message: undefined });
