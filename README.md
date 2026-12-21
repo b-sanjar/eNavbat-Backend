@@ -29,6 +29,7 @@ yarn dev               # http://localhost:5000/api/health
 | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Secrets for access and refresh tokens (required in production) |
 | `TOKEN_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN` | Token lifetimes, e.g. `1d`, `7d` |
 | `CORS_ORIGIN` | Comma-separated list of allowed frontend origins |
+| `CLINIC_TIME_ZONE` | Time zone for free slots and "today" (default `Asia/Tashkent`) |
 | `PORT` | Port to listen on (default `5000`) |
 
 ## Scripts

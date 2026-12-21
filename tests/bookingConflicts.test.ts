@@ -131,11 +131,12 @@ describe('PUT /api/appointments/:id', () => {
 
 describe('GET /api/doctors/:id/schedule', () => {
   it('frees slots of cancelled visits and blocks every slot a long visit covers', async () => {
+    vi.spyOn(DoctorModel, 'findById').mockResolvedValue({ workingHours: [] } as never);
     const find = vi
       .spyOn(AppointmentModel, 'find')
       .mockResolvedValue([{ time: '10:00', duration: 60 }] as never);
 
-    const res = await request(app).get(`/api/doctors/${DOCTOR}/schedule?date=2026-12-21`);
+    const res = await request(app).get(`/api/doctors/${DOCTOR}/schedule?date=2030-12-23`);
 
     expect(res.status).toBe(200);
     expect((find.mock.calls[0] as unknown[])[0]).toMatchObject({ status: { $in: ['pending', 'confirmed'] } });

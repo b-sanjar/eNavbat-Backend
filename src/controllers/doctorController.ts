@@ -7,7 +7,9 @@ import { successResponse } from '../utils/apiResponse';
 import { NotificationModel } from '../models/Notification';
 import { DepartmentModel } from '../models/Department';
 import type { AuthRequest } from '../middleware/auth';
-import { SLOT_HOLDING_STATUSES, slotsOverlap } from '../services/bookingConflicts';
+import { SLOT_HOLDING_STATUSES } from '../services/bookingConflicts';
+import { buildDaySchedule, nowInTimeZone } from '../services/schedule';
+import { env } from '../config/env';
 import { findDoctorProfileIdForUser, type RequestUser } from '../services/appointmentAccess';
 import { DOCTOR_EDITABLE_FIELDS, sharedProfileChanges } from '../services/doctorProfile';
 
@@ -52,9 +54,11 @@ export const getDoctorByUser = async (req: Request, res: Response) => {
 };
 
 export const getDoctorSchedule = async (req: Request, res: Response) => {
-  const { date } = req.query as { date?: string };
-  if (!date) {
-    return res.status(400).json({ success: false, data: null, message: 'date is required' });
+  const { date } = req.query as { date: string };
+
+  const doctor = await DoctorModel.findById(req.params.id);
+  if (!doctor) {
+    return res.status(404).json({ success: false, data: null, message: 'Doctor not found' });
   }
 
   // Cancelled, finished and missed visits do not block a slot.
@@ -64,15 +68,13 @@ export const getDoctorSchedule = async (req: Request, res: Response) => {
     status: { $in: SLOT_HOLDING_STATUSES },
   });
 
-  const slots = Array.from({ length: 18 }).map((_, index) => {
-    const hour = 9 + Math.floor(index / 2);
-    const minute = index % 2 === 0 ? '00' : '30';
-    const time = `${hour.toString().padStart(2, '0')}:${minute}`;
-    const slot = { time, duration: 30 };
-    return { time, isAvailable: !booked.some((appointment) => slotsOverlap(slot, appointment)) };
+  const schedule = buildDaySchedule({
+    date,
+    workingHours: doctor.workingHours ?? [],
+    booked,
+    now: nowInTimeZone(env.clinicTimeZone),
   });
-
-  return res.json(successResponse({ date, slots }));
+  return res.json(successResponse(schedule));
 };
 
 export const createDoctor = async (req: Request, res: Response) => {

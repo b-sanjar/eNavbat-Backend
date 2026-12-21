@@ -37,4 +37,6 @@ export const env = {
   tokenExpiresIn: process.env.TOKEN_EXPIRES_IN ?? '1d',
   refreshTokenExpiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN ?? '7d',
   corsOrigins,
+  // Free slots and "today" are worked out in the clinic's own time zone.
+  clinicTimeZone: process.env.CLINIC_TIME_ZONE ?? 'Asia/Tashkent',
 };

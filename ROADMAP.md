@@ -63,6 +63,12 @@ live app keeps working; when both sides must change, the API stays backward comp
 13. **[Web] Clear messages for API answers.** Every API error is shown as short Uzbek text:
     booking clashes, status changes, duplicate emails, wrong login and each field of a
     validation error, with status-based messages for offline, timeout, 401, 403, 404 and 5xx.
+14. **[API] Real free slots.** `GET /doctors/:id/schedule` builds the day from the doctor's
+    own working hours and break (or the clinic week, Monday to Saturday 09:00–18:00 with a
+    13:00 break, when none are set), gives no slots on a day off, and closes slots that have
+    already started in the clinic's time zone (`CLINIC_TIME_ZONE`, default Asia/Tashkent).
+    The answer also says whether it is a working day and which hours apply. Still open:
+    refusing a booking made outside those hours or in the past.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -79,13 +85,10 @@ Everything known to be broken or unsafe is fixed; the rest adds what is missing.
 
 ### Add what is missing
 
-14. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
+15. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
     status flows against an in-memory MongoDB. Also close the last gap in double-booking
     protection: two bookings sent at the same instant can both pass the check, so take the
     slot inside a transaction.
-15. **[API] Real free slots.** Build `GET /doctors/:id/schedule` from the doctor's working
-    hours, break and appointment length instead of a fixed 09:00–18:00 grid, in the clinic's
-    time zone (Asia/Tashkent).
 16. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
     requests; a job marks missed visits as `no_show` on a schedule.
 17. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
