@@ -5,6 +5,7 @@ import {
   SLOT_HOLDING_STATUSES,
   findBookingConflict,
 } from '../services/bookingConflicts';
+import { bookingLockKeys, withBookingLock } from '../services/bookingLock';
 import type { z } from 'zod';
 import type { appointmentListQuerySchema } from '../validators/appointmentValidator';
 
@@ -233,11 +234,6 @@ export const createAppointment = async (req: Request, res: Response) => {
       message: `A new appointment can only be ${INITIAL_STATUSES.join(' or ')}`,
     });
   }
-  const conflict = await findBookingConflict(payload);
-  if (conflict) {
-    return res.status(409).json({ success: false, data: null, message: BOOKING_CONFLICT_MESSAGES[conflict] });
-  }
-
   if (!payload.price) {
     const doctor = await DoctorModel.findById(payload.doctorId);
     if (doctor?.price) {
@@ -245,7 +241,21 @@ export const createAppointment = async (req: Request, res: Response) => {
     }
   }
 
-  const appointment = await AppointmentModel.create(payload);
+  // The check and the insert run under one lock, so two bookings sent at the
+  // same moment cannot both take the slot.
+  const result = await withBookingLock(bookingLockKeys(payload), async (session) => {
+    const conflict = await findBookingConflict(payload, session);
+    if (conflict) {
+      return { conflict };
+    }
+    const [created] = await AppointmentModel.create([payload], { session });
+    return { appointment: created };
+  });
+  if (result.conflict) {
+    return res.status(409).json({ success: false, data: null, message: BOOKING_CONFLICT_MESSAGES[result.conflict] });
+  }
+
+  const appointment = result.appointment!;
   const [enriched] = await enrichAppointments([appointment as any]);
   await createAppointmentNotifications(appointment, 'created');
   return res.status(201).json(successResponse(enriched));
@@ -269,20 +279,28 @@ export const updateAppointment = async (req: Request, res: Response) => {
   const slotChanged = ['doctorId', 'patientId', 'date', 'time', 'duration'].some((field) => field in changes);
   const holdsSlot = (SLOT_HOLDING_STATUSES as readonly string[]).includes(appointment.status);
   if (slotChanged && holdsSlot) {
-    const conflict = await findBookingConflict({
+    const booking = {
       doctorId: appointment.doctorId,
       patientId: appointment.patientId,
       date: appointment.date,
       time: appointment.time,
       duration: appointment.duration,
       excludeId: appointment.id,
+    };
+    const conflict = await withBookingLock(bookingLockKeys(booking), async (session) => {
+      const found = await findBookingConflict(booking, session);
+      if (!found) {
+        await appointment.save({ session });
+      }
+      return found;
     });
     if (conflict) {
       return res.status(409).json({ success: false, data: null, message: BOOKING_CONFLICT_MESSAGES[conflict] });
     }
+  } else {
+    await appointment.save();
   }
 
-  await appointment.save();
   const [enriched] = await enrichAppointments([appointment as any]);
   if (statusChanged) {
     await createAppointmentNotifications(appointment, 'status');

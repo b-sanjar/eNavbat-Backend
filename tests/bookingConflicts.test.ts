@@ -72,7 +72,7 @@ describe('POST /api/appointments', () => {
     vi.spyOn(AppointmentModel, 'find').mockResolvedValue([
       { doctorId: DOCTOR, patientId: OTHER_PATIENT, time: '09:30', duration: 30 },
     ] as never);
-    vi.spyOn(AppointmentModel, 'create').mockResolvedValue({ id: 'new', ...booking, toJSON: () => booking } as never);
+    vi.spyOn(AppointmentModel, 'create').mockResolvedValue([{ id: 'new', ...booking, toJSON: () => booking }] as never);
 
     const res = await request(app).post('/api/appointments').set('Authorization', asReception()).send(booking);
 

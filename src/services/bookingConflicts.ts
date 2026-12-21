@@ -1,3 +1,4 @@
+import type { ClientSession } from 'mongoose';
 import { AppointmentModel } from '../models/Appointment';
 
 /** Statuses that hold a time slot. Cancelled, finished and missed visits free it. */
@@ -43,13 +44,20 @@ export const BOOKING_CONFLICT_MESSAGES: Record<BookingConflict, string> = {
  * Finds whether the doctor or the patient already has an active appointment
  * that overlaps the requested slot. Returns who is busy, or null.
  */
-export const findBookingConflict = async (request: BookingRequest): Promise<BookingConflict | null> => {
-  const sameDay = await AppointmentModel.find({
+export const findBookingConflict = async (
+  request: BookingRequest,
+  session?: ClientSession
+): Promise<BookingConflict | null> => {
+  const sameDay = await AppointmentModel.find(
+    {
     date: request.date,
     status: { $in: SLOT_HOLDING_STATUSES },
     $or: [{ doctorId: request.doctorId }, { patientId: request.patientId }],
     ...(request.excludeId ? { _id: { $ne: request.excludeId } } : {}),
-  });
+    },
+    null,
+    { session }
+  );
 
   const clash = sameDay.find((existing) => slotsOverlap(request, existing));
   if (!clash) {
