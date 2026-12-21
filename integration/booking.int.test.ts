@@ -72,7 +72,7 @@ beforeEach(async () => {
 describe('booking a visit', () => {
   it("books a free slot at the doctor's price and keeps the slot for one patient", async () => {
     const first = await book(alice.token, slot(alice, '10:00'));
-    expect(first.status).toBe(201);
+    expect({ status: first.status, message: first.body.message }).toEqual({ status: 201, message: undefined });
     expect(first.body.data).toMatchObject({ status: 'pending', price: 100000, patientId: alice.id });
 
     const second = await book(bob.token, slot(bob, '10:15'));
