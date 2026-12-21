@@ -38,7 +38,8 @@ yarn dev               # http://localhost:5000/api/health
 | --- | --- |
 | `yarn dev` | Run the API with reload on change |
 | `yarn build` / `yarn start` | Compile to `dist/` and run the compiled build |
-| `yarn test` | Run the test suite once |
+| `yarn test` | Run the unit tests once |
+| `yarn test:integration` | Run the API against an in-memory MongoDB replica set (downloads MongoDB on first run) |
 | `yarn test:watch` | Re-run tests on change |
 | `yarn typecheck` | Type-check the source and the tests |
 | `yarn lint` | Run ESLint |

@@ -69,6 +69,12 @@ live app keeps working; when both sides must change, the API stays backward comp
     already started in the clinic's time zone (`CLINIC_TIME_ZONE`, default Asia/Tashkent).
     The answer also says whether it is a working day and which hours apply. Still open:
     refusing a booking made outside those hours or in the past.
+15. **[API] Integration tests with a real database.** `yarn test:integration` runs sign-up,
+    sign-in, booking, conflicts, cancellation, status changes, rating and moving a visit
+    against an in-memory MongoDB replica set, and CI runs it on every push. Booking now takes
+    a per-doctor-day and per-patient-day lock inside a transaction, so two bookings sent at
+    the same moment cannot both take a slot (falls back to the plain check on a server without
+    transactions). The tests found and fixed bookings failing for doctors without a department.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -85,10 +91,6 @@ Everything known to be broken or unsafe is fixed; the rest adds what is missing.
 
 ### Add what is missing
 
-15. **[API] Integration tests with a real database.** Run auth, booking, cancellation and
-    status flows against an in-memory MongoDB. Also close the last gap in double-booking
-    protection: two bookings sent at the same instant can both pass the check, so take the
-    slot inside a transaction.
 16. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
     requests; a job marks missed visits as `no_show` on a schedule.
 17. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,

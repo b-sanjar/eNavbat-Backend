@@ -136,7 +136,7 @@ describe('POST /api/appointments', () => {
   };
 
   it('books a patient for themselves and waits for confirmation', async () => {
-    const create = vi.spyOn(AppointmentModel, 'create').mockResolvedValue(fakeAppointment() as never);
+    const create = vi.spyOn(AppointmentModel, 'create').mockResolvedValue([fakeAppointment()] as never);
 
     const res = await request(app)
       .post('/api/appointments')
@@ -144,11 +144,11 @@ describe('POST /api/appointments', () => {
       .send({ ...booking, status: 'completed' });
 
     expect(res.status).toBe(201);
-    expect(create.mock.calls[0][0]).toMatchObject({ patientId: 'patient-1', status: 'pending' });
+    expect((create.mock.calls[0] as unknown[][])[0][0]).toMatchObject({ patientId: 'patient-1', status: 'pending' });
   });
 
   it('lets reception book a confirmed visit for any patient', async () => {
-    const create = vi.spyOn(AppointmentModel, 'create').mockResolvedValue(fakeAppointment() as never);
+    const create = vi.spyOn(AppointmentModel, 'create').mockResolvedValue([fakeAppointment()] as never);
 
     const res = await request(app)
       .post('/api/appointments')
@@ -156,7 +156,7 @@ describe('POST /api/appointments', () => {
       .send({ ...booking, status: 'confirmed' });
 
     expect(res.status).toBe(201);
-    expect(create.mock.calls[0][0]).toMatchObject({ patientId: otherPatientId, status: 'confirmed' });
+    expect((create.mock.calls[0] as unknown[][])[0][0]).toMatchObject({ patientId: otherPatientId, status: 'confirmed' });
   });
 
   it('does not create a visit that is already finished', async () => {
