@@ -1,4 +1,4 @@
-import { AppointmentModel, type AppointmentDocument, type AppointmentStatus } from '../models/Appointment';
+import type { AppointmentDocument, AppointmentStatus } from '../models/Appointment';
 
 /**
  * Where an appointment may go from each status. Completed, cancelled and
@@ -23,45 +23,40 @@ export const statusChangeError = (from: AppointmentStatus, to: AppointmentStatus
 
 type AppointmentTiming = Pick<AppointmentDocument, 'date' | 'time' | 'duration' | 'status'>;
 
-export const getAppointmentEndTime = (appointment: AppointmentTiming) => {
-  const start = new Date(`${appointment.date}T${appointment.time}:00`);
-  if (Number.isNaN(start.getTime())) {
-    return null;
-  }
-  const durationMinutes = appointment.duration ?? 0;
-  return new Date(start.getTime() + durationMinutes * 60_000);
+/** Minutes after a visit ends before it counts as missed, so a doctor can still finish it. */
+export const MISSED_GRACE_MINUTES = 60;
+
+const toMinutes = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
 };
 
-export const isOverdue = (appointment: AppointmentTiming, now: Date) => {
-  if (!['pending', 'confirmed'].includes(appointment.status)) {
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * True when a pending or confirmed visit ended more than the grace period ago.
+ * Dates and times are compared as the clinic's local calendar and clock.
+ */
+export const isMissed = (
+  appointment: AppointmentTiming,
+  now: { date: string; time: string },
+  graceMinutes = MISSED_GRACE_MINUTES
+) => {
+  if (appointment.status !== 'pending' && appointment.status !== 'confirmed') {
     return false;
   }
-  const endTime = getAppointmentEndTime(appointment);
-  if (!endTime) {
+  if (appointment.date > now.date) {
     return false;
   }
-  return now > endTime;
+  const deadline = toMinutes(appointment.time) + (appointment.duration ?? 30) + graceMinutes;
+  const minutesSinceDayStart = daysBetween(appointment.date, now.date) * 1440 + toMinutes(now.time);
+  return minutesSinceDayStart >= deadline;
 };
 
-export const cancelOverdueAppointments = async (appointments?: AppointmentDocument[]) => {
-  const now = new Date();
-  const candidates =
-    appointments ?? (await AppointmentModel.find({ status: { $in: ['pending', 'confirmed'] } }));
-  const overdueIds = candidates
-    .filter((item) => isOverdue(item, now))
-    .map((item) => item.id);
-
-  if (overdueIds.length > 0) {
-    await AppointmentModel.updateMany(
-      { _id: { $in: overdueIds } },
-      { $set: { status: 'cancelled' } }
-    );
-    if (appointments) {
-      appointments.forEach((item) => {
-        if (overdueIds.includes(item.id)) {
-          item.status = 'cancelled';
-        }
-      });
-    }
-  }
-};
+/**
+ * What a missed visit becomes: a confirmed patient who did not come is a
+ * no-show; a booking the clinic never confirmed is cancelled.
+ */
+export const missedOutcome = (status: AppointmentStatus): AppointmentStatus =>
+  status === 'confirmed' ? 'no_show' : 'cancelled';

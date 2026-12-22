@@ -75,6 +75,11 @@ live app keeps working; when both sides must change, the API stays backward comp
     a per-doctor-day and per-patient-day lock inside a transaction, so two bookings sent at
     the same moment cannot both take a slot (falls back to the plain check on a server without
     transactions). The tests found and fixed bookings failing for doctors without a department.
+16. **[API] Missed visits closed by a scheduled job.** Read requests no longer change data. A
+    job runs at start-up and every ten minutes: an hour after a visit's end, a confirmed visit
+    becomes `no_show` and an unconfirmed one is cancelled, using the clinic's calendar and
+    clock. "Today" and "this month" in the queue and statistics follow the clinic's time zone
+    instead of UTC.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -91,8 +96,6 @@ Everything known to be broken or unsafe is fixed; the rest adds what is missing.
 
 ### Add what is missing
 
-16. **[API] Overdue appointments as a scheduled job.** Stop changing data inside read
-    requests; a job marks missed visits as `no_show` on a schedule.
 17. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
     and rate limiting on login and sign-up.
 18. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the

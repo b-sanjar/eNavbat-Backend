@@ -6,6 +6,8 @@ import {
   findBookingConflict,
 } from '../services/bookingConflicts';
 import { bookingLockKeys, withBookingLock } from '../services/bookingLock';
+import { nowInTimeZone } from '../services/schedule';
+import { env } from '../config/env';
 import type { z } from 'zod';
 import type { appointmentListQuerySchema } from '../validators/appointmentValidator';
 
@@ -19,7 +21,6 @@ import { objectIdsOnly } from '../utils/objectIds';
 import {
   INITIAL_STATUSES,
   canChangeStatus,
-  cancelOverdueAppointments,
   statusChangeError,
 } from '../utils/appointmentStatus';
 import type { AuthRequest } from '../middleware/auth';
@@ -29,7 +30,7 @@ import {
   type RequestUser,
 } from '../services/appointmentAccess';
 
-const getToday = () => new Date().toISOString().slice(0, 10);
+const getToday = () => nowInTimeZone(env.clinicTimeZone).date;
 
 const forbidden = (res: Response) =>
   res.status(403).json({ success: false, data: null, message: 'Forbidden' });
@@ -160,7 +161,6 @@ export const listAppointments = async (req: Request, res: Response) => {
     .skip((pageNumber - 1) * pageSizeNumber)
     .limit(pageSizeNumber);
 
-  await cancelOverdueAppointments(items as any[]);
   const enriched = await enrichAppointments(items as any[]);
 
   return res.json(
@@ -177,7 +177,6 @@ export const listAppointments = async (req: Request, res: Response) => {
 export const getTodayAppointments = async (_req: Request, res: Response) => {
   const date = getToday();
   const appointments = await AppointmentModel.find({ date });
-  await cancelOverdueAppointments(appointments as any[]);
   const enriched = await enrichAppointments(appointments as any[]);
   return res.json(successResponse(enriched));
 };
@@ -188,7 +187,6 @@ export const getPatientAppointments = async (req: Request, res: Response) => {
     return forbidden(res);
   }
   const appointments = await AppointmentModel.find({ patientId: req.params.id });
-  await cancelOverdueAppointments(appointments as any[]);
   const enriched = await enrichAppointments(appointments as any[]);
   return res.json(successResponse(enriched));
 };
@@ -203,7 +201,6 @@ export const getDoctorAppointments = async (req: Request, res: Response) => {
   const filter: Record<string, string> = { doctorId: req.params.id };
   if (date) filter.date = date;
   const appointments = await AppointmentModel.find(filter);
-  await cancelOverdueAppointments(appointments as any[]);
   const enriched = await enrichAppointments(appointments as any[]);
   return res.json(successResponse(enriched));
 };
@@ -217,7 +214,6 @@ export const getAppointment = async (req: Request, res: Response) => {
   if (!canAccessAppointment(user, appointment, await doctorProfileIdFor(user))) {
     return forbidden(res);
   }
-  await cancelOverdueAppointments([appointment as any]);
   const [enriched] = await enrichAppointments([appointment as any]);
   return res.json(successResponse(enriched));
 };

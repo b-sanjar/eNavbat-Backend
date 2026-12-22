@@ -4,22 +4,20 @@ import { DoctorModel } from '../models/Doctor';
 import { UserModel } from '../models/User';
 import { successResponse } from '../utils/apiResponse';
 import type { AuthRequest } from '../middleware/auth';
-import { cancelOverdueAppointments } from '../utils/appointmentStatus';
+import { nowInTimeZone } from '../services/schedule';
+import { env } from '../config/env';
 
-const getToday = () => new Date().toISOString().slice(0, 10);
+// "Today" and "this month" follow the clinic's calendar, not the server's.
+const getToday = () => nowInTimeZone(env.clinicTimeZone).date;
 
 const getMonthRange = () => {
-  const now = new Date();
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
-  return {
-    start: start.toISOString().slice(0, 10),
-    end: end.toISOString().slice(0, 10),
-  };
+  const [year, month] = getToday().split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const prefix = `${year}-${String(month).padStart(2, '0')}`;
+  return { start: `${prefix}-01`, end: `${prefix}-${String(lastDay).padStart(2, '0')}` };
 };
 
 export const getAdminStats = async (_req: Request, res: Response) => {
-  await cancelOverdueAppointments();
   const today = getToday();
   const { start, end } = getMonthRange();
 
@@ -66,7 +64,6 @@ export const getDoctorStats = async (req: Request, res: Response) => {
     return res.status(403).json({ success: false, data: null, message: 'Forbidden' });
   }
 
-  await cancelOverdueAppointments();
   const user = await UserModel.findById(userId);
   if (!user) {
     return res.status(404).json({ success: false, data: null, message: 'User not found' });
@@ -108,7 +105,6 @@ export const getPatientStats = async (req: Request, res: Response) => {
     return res.status(403).json({ success: false, data: null, message: 'Forbidden' });
   }
 
-  await cancelOverdueAppointments();
   const today = getToday();
   const [todayAppointments, totalAppointments, pendingAppointments] = await Promise.all([
     AppointmentModel.countDocuments({ patientId: userId, date: today }),
@@ -120,7 +116,6 @@ export const getPatientStats = async (req: Request, res: Response) => {
 };
 
 export const getReceptionStats = async (_req: Request, res: Response) => {
-  await cancelOverdueAppointments();
   const today = getToday();
   const [todayAppointments, pendingAppointments, completedAppointments] = await Promise.all([
     AppointmentModel.countDocuments({ date: today }),
