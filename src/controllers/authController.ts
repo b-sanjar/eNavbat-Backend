@@ -4,6 +4,7 @@ import type { Request, Response } from 'express';
 import { UserModel, USER_ROLES } from '../models/User';
 import { env } from '../config/env';
 import { successResponse } from '../utils/apiResponse';
+import { InvalidRefreshTokenError, issueRefreshToken, revokeRefreshToken, rotateRefreshToken } from '../services/refreshTokens';
 
 const signToken = (payload: object, secret: string, expiresIn: string) =>
   jwt.sign(payload, secret as jwt.Secret, { expiresIn } as jwt.SignOptions);
@@ -40,11 +41,7 @@ export const login = async (req: Request, res: Response) => {
     }
 
     const token = signToken({ userId: systemUser.id, role: systemUser.role }, env.jwtSecret, env.tokenExpiresIn);
-    const refreshToken = signToken(
-      { userId: systemUser.id, role: systemUser.role },
-      env.jwtRefreshSecret,
-      env.refreshTokenExpiresIn
-    );
+    const refreshToken = await issueRefreshToken(systemUser);
 
     return res.json(
       successResponse({
@@ -74,7 +71,7 @@ export const login = async (req: Request, res: Response) => {
   }
 
   const token = signToken({ userId: user.id, role: user.role }, env.jwtSecret, env.tokenExpiresIn);
-  const refreshToken = signToken({ userId: user.id, role: user.role }, env.jwtRefreshSecret, env.refreshTokenExpiresIn);
+  const refreshToken = await issueRefreshToken({ id: user.id as string, role: user.role });
 
   return res.json(successResponse({ user: user.toJSON(), token, refreshToken }));
 };
@@ -117,26 +114,31 @@ export const register = async (req: Request, res: Response) => {
   });
 
   const token = signToken({ userId: user.id, role: user.role }, env.jwtSecret, env.tokenExpiresIn);
-  const refreshToken = signToken({ userId: user.id, role: user.role }, env.jwtRefreshSecret, env.refreshTokenExpiresIn);
+  const refreshToken = await issueRefreshToken({ id: user.id as string, role: user.role });
 
   return res.status(201).json(successResponse({ user: user.toJSON(), token, refreshToken }));
 };
 
 export const refresh = async (req: Request, res: Response) => {
-  const { refreshToken } = req.body as { refreshToken?: string };
-  if (!refreshToken) {
-    return res.status(400).json({ success: false, data: null, message: 'Refresh token required' });
-  }
-
+  const { refreshToken } = req.body as { refreshToken: string };
   try {
-    const decoded = jwt.verify(refreshToken, env.jwtRefreshSecret) as { userId: string; role: string };
-    const token = signToken({ userId: decoded.userId, role: decoded.role }, env.jwtSecret, env.tokenExpiresIn);
-    return res.json(successResponse({ token }));
-  } catch {
-    return res.status(401).json({ success: false, data: null, message: 'Invalid refresh token' });
+    // Each refresh token works once: the answer carries the next one.
+    const rotated = await rotateRefreshToken(refreshToken);
+    const token = signToken({ userId: rotated.userId, role: rotated.role }, env.jwtSecret, env.tokenExpiresIn);
+    return res.json(successResponse({ token, refreshToken: rotated.refreshToken }));
+  } catch (error) {
+    if (error instanceof InvalidRefreshTokenError) {
+      return res.status(401).json({ success: false, data: null, message: 'Invalid refresh token' });
+    }
+    throw error;
   }
 };
 
-export const logout = async (_req: Request, res: Response) => {
+export const logout = async (req: Request, res: Response) => {
+  const { refreshToken } = req.body as { refreshToken?: string };
+  if (refreshToken) {
+    await revokeRefreshToken(refreshToken);
+  }
   return res.json(successResponse({ ok: true }));
 };
+

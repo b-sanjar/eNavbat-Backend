@@ -27,7 +27,7 @@ yarn dev               # http://localhost:5000/api/health
 | --- | --- |
 | `MONGO_URI` | MongoDB connection string |
 | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Secrets for access and refresh tokens (required in production) |
-| `TOKEN_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN` | Token lifetimes, e.g. `1d`, `7d` |
+| `TOKEN_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN` | Token lifetimes (defaults `15m` and `7d`). Each refresh token works once and is replaced on every refresh |
 | `CORS_ORIGIN` | Comma-separated list of allowed frontend origins |
 | `CLINIC_TIME_ZONE` | Time zone for free slots and "today" (default `Asia/Tashkent`) |
 | `PORT` | Port to listen on (default `5000`) |

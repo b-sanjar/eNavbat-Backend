@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
+import { resetRateLimits } from '../src/middleware/rateLimit';
 
 // Each test file gets its own database, so files can run side by side.
 beforeAll(async () => {
@@ -9,6 +10,8 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  // Tests sign up many accounts from one address; start each with fresh limits.
+  resetRateLimits();
   const collections = await mongoose.connection.db!.collections();
   await Promise.all(collections.map((collection) => collection.deleteMany({})));
 });

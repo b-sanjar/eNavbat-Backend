@@ -80,6 +80,13 @@ live app keeps working; when both sides must change, the API stays backward comp
     becomes `no_show` and an unconfirmed one is cancelled, using the clinic's calendar and
     clock. "Today" and "this month" in the queue and statistics follow the clinic's time zone
     instead of UTC.
+17. **[API+Web] Auth hardening.** Each refresh token works once: refreshing returns a new one
+    and retires the old, and reusing a retired token after 30 seconds signs out every device
+    of that sign-in. Logout revokes the refresh token, access tokens last 15 minutes by
+    default, and login (per account and per address), sign-up and refresh are rate limited
+    with 429 and `Retry-After`. The web app keeps the new refresh token and shares one refresh
+    between requests that fail together. Rate limits are kept in memory, so several API
+    instances would need a shared store.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -96,8 +103,6 @@ Everything known to be broken or unsafe is fixed; the rest adds what is missing.
 
 ### Add what is missing
 
-17. **[API] Auth hardening.** Refresh token rotation, logout that revokes the refresh token,
-    and rate limiting on login and sign-up.
 18. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
     booking form.
 19. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it

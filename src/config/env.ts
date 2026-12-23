@@ -34,7 +34,8 @@ export const env = {
   mongoUri: requiredInProduction('MONGO_URI', 'mongodb://localhost:27017/enavbat'),
   jwtSecret: requiredInProduction('JWT_SECRET', 'change_me'),
   jwtRefreshSecret: requiredInProduction('JWT_REFRESH_SECRET', 'change_me_refresh'),
-  tokenExpiresIn: process.env.TOKEN_EXPIRES_IN ?? '1d',
+  // Access tokens are short-lived; the web app refreshes them on its own.
+  tokenExpiresIn: process.env.TOKEN_EXPIRES_IN ?? '15m',
   refreshTokenExpiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN ?? '7d',
   corsOrigins,
   // Free slots and "today" are worked out in the clinic's own time zone.
