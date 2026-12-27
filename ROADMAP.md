@@ -89,6 +89,9 @@ live app keeps working; when both sides must change, the API stays backward comp
     instances would need a shared store.
 18. **[Web] Sign-up and login forms with react-hook-form and zod.** Shared rules that mirror
     the API, Uzbek messages under each field, and a disabled button while sending.
+19. **[Web] Tests.** Vitest and React Testing Library cover the login and sign-up forms,
+    the role guard, the form rules and the Uzbek API messages, and CI runs them. The booking
+    form still has no test; it comes with its move to react-hook-form.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -105,12 +108,10 @@ Everything known to be broken or unsafe is fixed; the rest adds what is missing.
 
 ### Add what is missing
 
-19. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
-    booking form.
 20. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
     for caching, retries and consistent loading and error states.
 21. **[Web] Booking and profile forms with react-hook-form and zod.** Use the shared rules in
-    `src/validation/forms.ts` for the booking and profile forms too.
+    `src/validation/forms.ts` for the booking and profile forms too, with a test for booking.
 
 ### New sections
 
