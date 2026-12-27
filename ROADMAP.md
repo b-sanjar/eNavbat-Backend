@@ -87,6 +87,8 @@ live app keeps working; when both sides must change, the API stays backward comp
     with 429 and `Retry-After`. The web app keeps the new refresh token and shares one refresh
     between requests that fail together. Rate limits are kept in memory, so several API
     instances would need a shared store.
+18. **[Web] Sign-up and login forms with react-hook-form and zod.** Shared rules that mirror
+    the API, Uzbek messages under each field, and a disabled button while sending.
 
 ## On hold (waiting for the owner's go-ahead)
 
@@ -103,33 +105,33 @@ Everything known to be broken or unsafe is fixed; the rest adds what is missing.
 
 ### Add what is missing
 
-18. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
+19. **[Web] Tests.** Vitest + React Testing Library for login, protected routes and the
     booking form.
-19. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
+20. **[Web] Data fetching with TanStack Query.** It is installed but unused; move pages to it
     for caching, retries and consistent loading and error states.
-20. **[Web] Forms with react-hook-form and zod.** Also installed but unused; validate
-    sign-up, booking and profile forms with the same rules as the API.
+21. **[Web] Booking and profile forms with react-hook-form and zod.** Use the shared rules in
+    `src/validation/forms.ts` for the booking and profile forms too.
 
 ### New sections
 
-21. **[API+Web] Live queue.** Socket.IO events for new bookings and status changes, so the
+22. **[API+Web] Live queue.** Socket.IO events for new bookings and status changes, so the
     reception display, doctor list and patient dashboard update without reloading.
-22. **[Web] Public landing page.** Departments, doctors with ratings and free times, and a
+23. **[Web] Public landing page.** Departments, doctors with ratings and free times, and a
     "Book a visit" path; today `/` redirects straight to login.
-23. **[API+Web] Visit record.** On completing a visit the doctor records diagnosis,
+24. **[API+Web] Visit record.** On completing a visit the doctor records diagnosis,
     prescription and notes; the patient sees their visit history with these details.
-24. **[API+Web] Admin reports.** Appointments, no-shows and revenue per doctor and department
+25. **[API+Web] Admin reports.** Appointments, no-shows and revenue per doctor and department
     for a date range, with CSV export.
-25. **[API+Web] Reminders.** Telegram or SMS reminder the day before a visit (needs a bot
+26. **[API+Web] Reminders.** Telegram or SMS reminder the day before a visit (needs a bot
     token or SMS provider from the owner).
-26. **[Web] Languages.** Uzbek, Russian and English interface.
+27. **[Web] Languages.** Uzbek, Russian and English interface.
 
 ### Modernize
 
-27. **[API] Dependency upgrade.** Express 5 types, zod 4 (same as Web), bcryptjs 3, latest
+28. **[API] Dependency upgrade.** Express 5 types, zod 4 (same as Web), bcryptjs 3, latest
     Mongoose 8, `tsx` instead of `ts-node-dev`.
-28. **[API] API documentation.** OpenAPI spec served with Swagger UI at `/api/docs`.
-29. **[API] Operations.** Structured logs with request ids, graceful shutdown, Dockerfile and
+29. **[API] API documentation.** OpenAPI spec served with Swagger UI at `/api/docs`.
+30. **[API] Operations.** Structured logs with request ids, graceful shutdown, Dockerfile and
     docker-compose (API + MongoDB).
-30. **[Web] Faster first load.** Lazy-load each role's pages; the main bundle is over 500 kB
+31. **[Web] Faster first load.** Lazy-load each role's pages; the main bundle is over 500 kB
     today.
